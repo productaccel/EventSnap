@@ -7,7 +7,15 @@
     <meta name="description" content="Snap a flyer, poster, ticket, screenshot or link. EventSnap finds the date, time and place, checks the ambiguous bits with you, then saves the event to Apple Calendar, Google Calendar, Outlook or Zoho." />
     <meta name="theme-color" content="#0f172a" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Crect x='13' y='17' width='38' height='32' rx='7' fill='none' stroke='%2334d399' stroke-width='4'/%3E%3Cpath d='M13 28h38' stroke='%2334d399' stroke-width='4'/%3E%3Cpath d='M23 12v9M41 12v9' stroke='%2334d399' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="application-name" content="EventSnap" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="EventSnap" />
+    <link rel="stylesheet" href="/tailwind.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -50,7 +58,7 @@
             font-weight: 700;
             letter-spacing: 0.08em;
             text-transform: uppercase;
-            color: #94a3b8;
+            color: #475569;
             margin-bottom: 2px;
         }
         .field-input {
@@ -120,7 +128,7 @@
             padding: 8px 10px;
             font-size: 12px;
             font-weight: 700;
-            color: #64748b;
+            color: #475569;
             transition: all 0.15s ease;
         }
         .scan-tab[aria-selected="true"] {
@@ -184,6 +192,7 @@
             <nav class="hidden items-center gap-6 text-sm font-semibold text-slate-500 sm:flex">
                 <a href="#how" class="transition hover:text-slate-900">How it works</a>
                 <a href="#faq" class="transition hover:text-slate-900">FAQ</a>
+                <a href="#donate" class="transition hover:text-slate-900">Donate</a>
             </nav>
             <a href="#scanner" class="rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-800">Scan something</a>
         </div>
@@ -228,7 +237,7 @@
                         <div class="mb-4 flex items-center justify-between gap-3">
                             <div>
                                 <h2 class="text-sm font-extrabold text-slate-900">Scan an event</h2>
-                                <p class="text-[11px] font-medium text-slate-400">Photo, link or pasted invite</p>
+                                <p class="text-[11px] font-medium text-slate-600">Photo, link or pasted invite</p>
                             </div>
                             <span id="scanCount" class="hidden rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-500"></span>
                         </div>
@@ -248,7 +257,7 @@
                                     </svg>
                                 </span>
                                 <p class="mt-2.5 text-sm font-bold text-slate-800">Add the flyer or invite</p>
-                                <p class="mt-0.5 text-[11px] font-medium text-slate-400">Up to 5 photos · front and back, or several sessions</p>
+                                <p class="mt-0.5 text-[11px] font-medium text-slate-600">Up to 5 photos · front and back, or several sessions</p>
                                 <div class="mt-3.5 grid gap-2 sm:grid-cols-2">
                                     <!-- A single-photo input with capture opens the camera app directly.
                                          Multiple photos need a separate input or Androids route to a file manager. -->
@@ -266,8 +275,8 @@
                             <input id="photoInput" type="file" accept="image/*" multiple class="sr-only" />
                             <div id="thumbStrip" class="no-scrollbar mt-3 hidden gap-2 overflow-x-auto"></div>
                             <div id="photoActions" class="mt-3 hidden items-center justify-between gap-3">
-                                <button type="button" id="clearPhotos" class="text-[11px] font-bold text-slate-400 transition hover:text-slate-600">Clear all</button>
-                                <span id="photoCount" class="text-[11px] font-semibold text-slate-400"></span>
+                                <button type="button" id="clearPhotos" class="flex h-6 items-center text-[11px] font-bold text-slate-600 transition hover:text-slate-900">Clear all</button>
+                                <span id="photoCount" class="text-[11px] font-semibold text-slate-600"></span>
                             </div>
                             <button type="button" id="scanPhotosBtn" class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-slate-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300">
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3l2-1.5M12 6L10 4.5" /><path d="M4 12a8 8 0 0013.3 5.9M20 12a8 8 0 00-13.3-5.9" /></svg>
@@ -277,20 +286,20 @@
 
                         <div id="panelLink" role="tabpanel" aria-labelledby="tabLink" class="hidden">
                             <label for="urlInput" class="field-label">Event page or invite link</label>
-                            <input id="urlInput" type="url" inputmode="url" placeholder="https://lu.ma/your-event" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:outline-none" />
-                            <p class="mt-1.5 text-[11px] font-medium text-slate-400">Works best on public pages with the date and venue printed.</p>
+                            <input id="urlInput" type="url" inputmode="url" placeholder="https://lu.ma/your-event" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-medium text-slate-800 placeholder:text-slate-500 focus:border-violet-400 focus:bg-white focus:outline-none" />
+                            <p class="mt-1.5 text-[11px] font-medium text-slate-600">Works best on public pages with the date and venue printed.</p>
                             <button type="button" id="scanUrlBtn" class="mt-3 w-full rounded-xl bg-slate-900 px-4 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-slate-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300">Read this page</button>
                         </div>
 
                         <div id="panelText" role="tabpanel" aria-labelledby="tabText" class="hidden">
                             <label for="textInput" class="field-label">Paste the invite text</label>
-                            <textarea id="textInput" rows="5" placeholder="Saturday, 14 March · 6:30 pm&#10;Bengaluru, India" class="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium leading-relaxed text-slate-800 placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:outline-none"></textarea>
+                            <textarea id="textInput" rows="5" placeholder="Saturday, 14 March · 6:30 pm&#10;Bengaluru, India" class="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium leading-relaxed text-slate-800 placeholder:text-slate-500 focus:border-violet-400 focus:bg-white focus:outline-none"></textarea>
                             <button type="button" id="scanTextBtn" class="mt-3 w-full rounded-xl bg-slate-900 px-4 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-slate-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300">Read this text</button>
                         </div>
 
                         <div class="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
-                            <p class="text-[10px] font-medium leading-relaxed text-slate-400">Nothing is saved until you choose a calendar.</p>
-                            <button type="button" id="sampleBtn" class="shrink-0 text-[11px] font-bold text-violet-600 transition hover:text-violet-800">See a sample →</button>
+                            <p class="text-[10px] font-medium leading-relaxed text-slate-600">Nothing is saved until you choose a calendar.</p>
+                            <button type="button" id="sampleBtn" class="flex h-6 shrink-0 items-center text-[11px] font-bold text-violet-600 transition hover:text-violet-800">See a sample →</button>
                         </div>
                     </div>
                 </div>
@@ -327,7 +336,7 @@
                     <button type="button" id="downloadAllBtn" class="flex-none rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800">Download all · .ics</button>
                 </div>
 
-                <p class="mt-5 text-[11px] leading-relaxed text-slate-400">
+                <p class="mt-5 text-[11px] leading-relaxed text-slate-600">
                     Times show in the venue's timezone and yours. Nothing is added to a calendar until you tap save — EventSnap never connects to your account.
                 </p>
             </div>
@@ -383,55 +392,85 @@
                     <details class="group rounded-2xl border border-slate-200 p-4">
                         <summary class="flex cursor-pointer items-center justify-between gap-3 text-sm font-bold text-slate-800">
                             Which calendars work?
-                            <span class="text-slate-400 transition group-open:rotate-45">+</span>
+                            <span class="text-slate-500 transition group-open:rotate-45">+</span>
                         </summary>
                         <p class="mt-2 text-[13px] leading-relaxed text-slate-500">Apple Calendar, Google Calendar, Microsoft Outlook, Zoho Calendar, Proton Calendar, Fastmail and anything else that imports an .ics file. No account is connected — EventSnap only hands your device a file or a prefilled link.</p>
                     </details>
                     <details class="group rounded-2xl border border-slate-200 p-4">
                         <summary class="flex cursor-pointer items-center justify-between gap-3 text-sm font-bold text-slate-800">
                             What happens to my photos?
-                            <span class="text-slate-400 transition group-open:rotate-45">+</span>
+                            <span class="text-slate-500 transition group-open:rotate-45">+</span>
                         </summary>
                         <p class="mt-2 text-[13px] leading-relaxed text-slate-500">They are sent to the extraction service to read the event details, then discarded. Nothing is stored, and the result only exists in this browser tab until you save it.</p>
                     </details>
                     <details class="group rounded-2xl border border-slate-200 p-4">
                         <summary class="flex cursor-pointer items-center justify-between gap-3 text-sm font-bold text-slate-800">
                             Why does it ask me to confirm?
-                            <span class="text-slate-400 transition group-open:rotate-45">+</span>
+                            <span class="text-slate-500 transition group-open:rotate-45">+</span>
                         </summary>
                         <p class="mt-2 text-[13px] leading-relaxed text-slate-500">Because reading a date off a crumpled poster is genuinely ambiguous. "05/12" is two different days depending on the country, and "IST" is India, Ireland or Israel. One extra tap is cheaper than a missed meeting.</p>
                     </details>
                     <details class="group rounded-2xl border border-slate-200 p-4">
                         <summary class="flex cursor-pointer items-center justify-between gap-3 text-sm font-bold text-slate-800">
                             Can I plan a meeting with a contact?
-                            <span class="text-slate-400 transition group-open:rotate-45">+</span>
+                            <span class="text-slate-500 transition group-open:rotate-45">+</span>
                         </summary>
                         <p class="mt-2 text-[13px] leading-relaxed text-slate-500">Yes. EventSnap is designed to open straight from a ContactSnap scan with the person's name and company already filled in, so saving a contact can lead directly to booking a time with them.</p>
                     </details>
                     <details class="group rounded-2xl border border-slate-200 p-4">
                         <summary class="flex cursor-pointer items-center justify-between gap-3 text-sm font-bold text-slate-800">
                             Does it handle recurring events?
-                            <span class="text-slate-400 transition group-open:rotate-45">+</span>
+                            <span class="text-slate-500 transition group-open:rotate-45">+</span>
                         </summary>
                         <p class="mt-2 text-[13px] leading-relaxed text-slate-500">Not yet. An event with several sessions becomes several separate events (up to three), which you can save individually or together.</p>
                     </details>
                 </div>
             </div>
         </section>
+
+        <section id="donate" class="scroll-mt-20 pb-16">
+            <div class="mx-auto max-w-6xl px-5">
+                <div class="overflow-hidden rounded-3xl bg-slate-900 px-6 py-12 text-center text-white shadow-xl sm:px-12">
+                    <span class="inline-flex items-center gap-2 rounded-full bg-amber-400/15 px-3 py-1 text-[11px] font-bold text-amber-300">
+                        <span class="h-1.5 w-1.5 rounded-full bg-amber-300"></span>
+                        Supported by people like you
+                    </span>
+                    <h2 class="mt-4 text-2xl font-extrabold tracking-tight sm:text-3xl">EventSnap is free to use</h2>
+                    <p class="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-300">
+                        No payment gateway, no subscription, no account. If EventSnap saved you a few minutes of typing, a small tip helps cover the AI and hosting costs for everyone.
+                    </p>
+                    <p id="savedCountLine" class="mt-4 hidden text-[11px] font-semibold text-emerald-300"></p>
+                    <div class="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                        <button type="button" id="donateSectionBtn" class="w-full rounded-xl bg-white px-6 py-3 text-sm font-bold text-slate-900 transition hover:bg-slate-100 sm:w-auto">
+                            Donate via UPI
+                        </button>
+                        <a href="https://playtopay.com" target="_blank" rel="noopener" class="hidden w-full rounded-xl border border-white/25 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10 sm:w-auto">
+                            International card / tip
+                        </a>
+                    </div>
+                    <p class="mt-4 text-[11px] text-slate-400">No donation is required to use the app. Every contribution goes toward running costs.</p>
+                </div>
+            </div>
+        </section>
     </main>
 
     <footer class="border-t border-slate-200 bg-slate-900 py-8 text-slate-400">
-        <div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-5 sm:flex-row sm:items-center">
+        <div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-5 px-5 sm:flex-row sm:items-center">
             <div class="flex items-center gap-2.5">
                 <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-emerald-400">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4" /><path d="M8 2.5v5M16 2.5v5M3 10h18M12 13.5v5M9.5 16h5" /></svg>
                 </span>
                 <div>
                     <p class="text-xs font-bold text-white">EventSnap</p>
-                    <p class="text-[10px] text-slate-500">A companion to ContactSnap</p>
+                    <p class="text-[10px] text-slate-400">A companion to ContactSnap</p>
                 </div>
             </div>
-            <p class="text-[11px] text-slate-500">No accounts. No tracking pixels. Just events.</p>
+            <nav class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold" aria-label="Footer">
+                <a href="#how" class="inline-flex h-6 items-center rounded px-1.5 transition hover:text-white">How it works</a>
+                <a href="#faq" class="inline-flex h-6 items-center rounded px-1.5 transition hover:text-white">FAQ</a>
+                <button type="button" id="donateFooterBtn" class="inline-flex h-6 items-center rounded px-1.5 transition hover:text-white">Donate</button>
+            </nav>
+            <p class="text-[11px] text-slate-400">No accounts. No tracking pixels. Just events.</p>
         </div>
     </footer>
 
@@ -446,7 +485,7 @@
             <div class="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
                 <div id="loadingBar" class="h-full w-0 rounded-full bg-gradient-to-r from-violet-500 to-emerald-500 transition-all duration-500"></div>
             </div>
-            <p id="loadingPercent" class="mt-2 text-[10px] font-bold text-slate-400">0%</p>
+            <p id="loadingPercent" class="mt-2 text-[10px] font-bold text-slate-600">0%</p>
         </div>
     </div>
 
@@ -469,7 +508,7 @@
                     <h3 id="saveSheetTitle" class="mt-1 text-base font-extrabold leading-snug text-slate-900">Where should it go?</h3>
                     <p id="saveSheetSub" class="mt-1 text-[11px] font-medium text-slate-500"></p>
                 </div>
-                <button type="button" id="saveSheetClose" class="flex h-8 w-8 flex-none items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700" aria-label="Close">
+                <button type="button" id="saveSheetClose" class="flex h-8 w-8 flex-none items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-700" aria-label="Close">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                 </button>
             </div>
@@ -477,7 +516,68 @@
             <p class="mt-4 rounded-xl bg-slate-50 px-3 py-2.5 text-[10.5px] leading-relaxed text-slate-500">
                 The <span class="font-bold text-slate-700">.ics</span> file works with Apple Calendar, Google Calendar, Outlook, Zoho, Proton and Fastmail. Nothing is shared with EventSnap after you save.
             </p>
-            <button type="button" id="saveSheetCancel" class="mt-3 w-full rounded-xl px-4 py-2.5 text-xs font-bold text-slate-400 transition hover:bg-slate-50 hover:text-slate-600">Not now</button>
+            <button type="button" id="saveSheetCancel" class="mt-3 w-full rounded-xl px-4 py-2.5 text-xs font-bold text-slate-500 transition hover:bg-slate-50 hover:text-slate-700">Not now</button>
+        </div>
+    </div>
+
+    <div id="donationModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 p-5 backdrop-blur-sm overlay-enter" role="dialog" aria-modal="true" aria-labelledby="donationTitle">
+        <div class="max-h-[92vh] w-full max-w-sm overflow-y-auto rounded-3xl bg-white p-6 text-center shadow-2xl sheet-enter">
+            <span id="donationPill" class="inline-block rounded-full bg-violet-100 px-3 py-1 text-[11px] font-bold text-violet-700">Support EventSnap</span>
+            <h3 id="donationTitle" class="mt-2 text-lg font-extrabold leading-snug text-slate-900">You make EventSnap possible</h3>
+            <p id="donationSubtitle" class="mt-1.5 text-xs leading-relaxed text-slate-500">
+                No ads, no paywalls, no account — just a small tool that gives people back a few minutes of their day, kept online by the people who find it useful.
+            </p>
+
+            <ul id="supportImpactBlock" class="mt-3 space-y-1 text-left">
+                <li class="flex items-start gap-2 rounded-xl bg-slate-50 px-3 py-1.5 text-[10.5px] font-medium text-slate-600">
+                    <span aria-hidden="true">📅</span>
+                    <span>Keeps scans free and ad-free for everyone</span>
+                </li>
+                <li class="flex items-start gap-2 rounded-xl bg-slate-50 px-3 py-1.5 text-[10.5px] font-medium text-slate-600">
+                    <span aria-hidden="true">💜</span>
+                    <span>Covers AI and hosting costs</span>
+                </li>
+                <li class="flex items-start gap-2 rounded-xl bg-slate-50 px-3 py-1.5 text-[10.5px] font-medium text-slate-600">
+                    <span aria-hidden="true">✨</span>
+                    <span>Funds fixes and new scan formats</span>
+                </li>
+            </ul>
+
+            <div id="amountSelectorBlock" class="mt-4">
+                <div class="mb-4 grid grid-cols-4 gap-2">
+                    <button type="button" data-amount="20" class="amt-btn rounded-xl border-2 border-slate-900 bg-slate-900 py-2 text-xs font-bold text-white transition">₹20</button>
+                    <button type="button" data-amount="40" class="amt-btn rounded-xl border border-slate-200 bg-slate-50 py-2 text-xs font-bold text-slate-700 transition hover:border-slate-400">₹40</button>
+                    <button type="button" data-amount="60" class="amt-btn rounded-xl border border-slate-200 bg-slate-50 py-2 text-xs font-bold text-slate-700 transition hover:border-slate-400">₹60</button>
+                    <button type="button" data-amount="100" class="amt-btn rounded-xl border border-slate-200 bg-slate-50 py-2 text-xs font-bold text-slate-700 transition hover:border-slate-400">₹100</button>
+                </div>
+
+                <div class="space-y-2">
+                    <a id="upiDonateBtn" href="upi://pay?pa=ivasudevankumar@axl&amp;pn=EventSnap&amp;am=20&amp;cu=INR" class="flex w-full items-center justify-center rounded-xl bg-violet-600 px-4 py-3.5 text-xs font-bold text-white shadow-md transition hover:bg-violet-700">
+                        <span>Donate ₹20 via UPI App</span>
+                    </a>
+                    <a id="globalDonateBtn" href="https://playtopay.com" target="_blank" rel="noopener" class="hidden w-full items-center justify-center rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-200">
+                        <span>Global card / international tip</span>
+                    </a>
+                </div>
+
+                <button type="button" id="confirmDonationBtn" class="mt-2 flex min-h-[32px] w-full items-center justify-center rounded-md py-1 text-[11px] font-semibold text-emerald-700 hover:underline">
+                    I have already donated 💚
+                </button>
+            </div>
+
+            <div id="thankYouContinueBlock" class="mt-4 hidden">
+                <button type="button" id="donationThanksBtn" class="w-full rounded-xl bg-emerald-600 px-4 py-3.5 text-xs font-bold text-white shadow-md transition hover:bg-emerald-700">
+                    Thank you! Continue
+                </button>
+            </div>
+
+            <button type="button" id="skipDonationBtn" class="mt-2 inline-flex min-h-[32px] items-center justify-center rounded-md px-2 text-[11px] font-semibold text-slate-500 transition hover:text-slate-700">
+                Maybe later
+            </button>
+
+            <p id="donationTrustNote" class="mt-3 text-[10px] leading-relaxed text-slate-500">
+                We don't use a payment gateway to verify — we simply trust you, and we're thankful either way.
+            </p>
         </div>
     </div>
 
@@ -493,6 +593,16 @@
     // Prefilled, editable note saved with the event (same idea as ContactSnap's
     // NOTE field). Kept as a constant so meet mode and scanned events agree.
     const EVENT_NOTE = 'This event was added using EventSnap.';
+    // Donation nudge mirrors ContactSnap: every 5th saved event opens the
+    // milestone variant once the save sheet has closed. Counted per browser,
+    // because only the user knows how many events they actually kept.
+    const SAVED_COUNT_KEY = 'eventsnap_saved_count';
+    const DONATE_EVERY = 5;
+
+    let pendingDonationPrompt = false;
+    let currentDonationMode = 'direct';
+    let selectedDonationAmount = 20;
+    let latestSavedCount = 0;
 
     const state = {
         tab: 'photos',
@@ -1205,7 +1315,7 @@
                     ${ev.allDay ? '<span class="pill pill-slate">All day</span>' : ''}
                     ${ev.timezoneAmbiguous ? '<span class="pill" data-role="tzPill" style="background:#ede9fe;color:#6d28d9">Zone to confirm</span>' : ''}
                 </div>
-                ${canRemove ? `<button type="button" data-action="remove" data-index="${index}" class="flex-none text-[10px] font-bold text-slate-400 transition hover:text-rose-600">Remove</button>` : ''}
+                ${canRemove ? `<button type="button" data-action="remove" data-index="${index}" class="flex h-6 flex-none items-center px-1 text-[10px] font-bold text-slate-500 transition hover:text-rose-600">Remove</button>` : ''}
             </div>
 
             <div data-role="notices" class="space-y-1.5"></div>
@@ -1257,13 +1367,13 @@
                 <div class="rounded-xl bg-slate-50 px-3 py-2.5">
                     <div class="flex items-center justify-between gap-2">
                         <label class="field-label" for="f-description-${index}">Notes</label>
-                        <button type="button" data-action="clear-notes" data-index="${index}" class="text-[10px] font-semibold text-slate-400 transition hover:text-slate-600">Clear</button>
+                        <button type="button" data-action="clear-notes" data-index="${index}" class="-mr-1 flex h-7 items-center rounded-md px-1.5 text-[10px] font-semibold text-slate-500 transition hover:text-slate-700">Clear</button>
                     </div>
                     <textarea id="f-description-${index}" data-field="description" data-index="${index}" rows="2" class="w-full resize-none rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs leading-relaxed text-slate-700 focus:border-violet-400 focus:outline-none" placeholder="Notes saved with the event">${escapeHtml(ev.description)}</textarea>
                     <details class="mt-2">
-                        <summary class="flex cursor-pointer items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        <summary class="flex min-h-[28px] cursor-pointer items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500">
                             Event link
-                            <span class="text-slate-400">+</span>
+                            <span class="text-slate-500">+</span>
                         </summary>
                         <input id="f-url-${index}" type="url" inputmode="url" data-field="url" data-index="${index}" class="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 focus:border-violet-400 focus:outline-none" value="${escapeHtml(ev.url)}" placeholder="https://" />
                     </details>
@@ -1604,6 +1714,8 @@
             window.open(url, '_blank', 'noopener');
             closeSaveSheet();
             toast('Opening Google Calendar…');
+            if (recordSaves(1)) pendingDonationPrompt = true;
+            scheduleMilestonePrompt();
             return;
         }
 
@@ -1611,7 +1723,135 @@
         closeSaveSheet();
         if (saved) {
             toast(id === 'apple' ? 'Opening the event file…' : 'Event saved as an .ics file');
+            if (recordSaves(1)) pendingDonationPrompt = true;
+            scheduleMilestonePrompt();
         }
+    }
+
+    /* ---------------- donation ---------------- */
+
+    function readSavedCount() {
+        try {
+            const stored = parseInt(localStorage.getItem(SAVED_COUNT_KEY), 10);
+            return Number.isFinite(stored) && stored > 0 ? stored : 0;
+        } catch {
+            return 0;
+        }
+    }
+
+    function refreshSavedCountLine() {
+        latestSavedCount = readSavedCount();
+        const line = $('savedCountLine');
+        if (!line) return;
+        if (latestSavedCount > 0) {
+            line.textContent = `You've saved ${latestSavedCount} ${latestSavedCount === 1 ? 'event' : 'events'} with EventSnap so far.`;
+            line.classList.remove('hidden');
+        } else {
+            line.classList.add('hidden');
+        }
+    }
+
+    // Returns true when this save crossed a multiple of DONATE_EVERY.
+    function recordSaves(count) {
+        const added = Math.max(0, Number(count) || 0);
+        if (!added) return false;
+        const before = readSavedCount();
+        const after = before + added;
+        try {
+            localStorage.setItem(SAVED_COUNT_KEY, String(after));
+        } catch {
+            // Private mode may refuse writes; the count is a courtesy, not a limit.
+        }
+        latestSavedCount = after;
+        refreshSavedCountLine();
+        return Math.floor(before / DONATE_EVERY) < Math.floor(after / DONATE_EVERY);
+    }
+
+    function scheduleMilestonePrompt() {
+        if (!pendingDonationPrompt) return;
+        pendingDonationPrompt = false;
+        const count = latestSavedCount;
+        setTimeout(() => openDonationModal('milestone', count), 650);
+    }
+
+    const DONATION_COPY = {
+        milestone: (count) => ({
+            pillClass: 'inline-block rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold text-amber-800',
+            pill: 'Milestone reached',
+            title: `${count} events you didn't have to type`,
+            subtitle: "That's a little time back in your week. EventSnap is free, ad-free and independent — kept alive by people like you. If it's been useful, a small contribution keeps it running for the next person with a flyer.",
+            skip: 'Not now — back to scanning'
+        }),
+        direct: () => ({
+            pillClass: 'inline-block rounded-full bg-violet-100 px-3 py-1 text-[11px] font-bold text-violet-700',
+            pill: 'Support EventSnap',
+            title: 'You make EventSnap possible',
+            subtitle: "No ads, no paywalls, no account — just a small tool that gives people back a few minutes of their day. If you'd like to be part of that, we'd be deeply grateful.",
+            skip: 'Maybe later'
+        })
+    };
+
+    function openDonationModal(mode = 'direct', count = latestSavedCount) {
+        currentDonationMode = DONATION_COPY[mode] ? mode : 'direct';
+        const copy = DONATION_COPY[currentDonationMode](count);
+
+        $('amountSelectorBlock').classList.remove('hidden');
+        $('supportImpactBlock').classList.remove('hidden');
+        $('thankYouContinueBlock').classList.add('hidden');
+        $('donationTrustNote').classList.remove('hidden');
+        $('skipDonationBtn').classList.remove('hidden');
+
+        const pill = $('donationPill');
+        pill.className = copy.pillClass;
+        pill.textContent = copy.pill;
+        $('donationTitle').textContent = copy.title;
+        $('donationSubtitle').textContent = copy.subtitle;
+        $('skipDonationBtn').textContent = copy.skip;
+
+        selectAmount(20);
+
+        const modal = $('donationModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        modal.firstElementChild.scrollTop = 0;
+        $('skipDonationBtn').focus({ preventScroll: true });
+    }
+
+    function selectAmount(amount) {
+        selectedDonationAmount = amount;
+        document.querySelectorAll('.amt-btn').forEach((button) => {
+            const value = Number(button.dataset.amount);
+            const active = value === amount;
+            button.setAttribute('aria-pressed', String(active));
+            button.className = active
+                ? 'amt-btn rounded-xl border-2 border-slate-900 bg-slate-900 py-2 text-xs font-bold text-white transition'
+                : 'amt-btn rounded-xl border border-slate-200 bg-slate-50 py-2 text-xs font-bold text-slate-700 transition hover:border-slate-400';
+        });
+
+        const upi = $('upiDonateBtn');
+        upi.href = `upi://pay?pa=ivasudevankumar@axl&pn=EventSnap&am=${amount}&cu=INR`;
+        upi.firstElementChild.textContent = `Donate ₹${amount} via UPI App`;
+    }
+
+    function triggerHappyState() {
+        const pill = $('donationPill');
+        pill.className = 'inline-block rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-700';
+        pill.textContent = 'Thank you';
+
+        $('donationTitle').textContent = 'You just made our whole week 💚';
+        $('donationSubtitle').textContent = 'Thank you for believing in EventSnap. Your support keeps it free and ad-free for everyone who needs it — and it genuinely means the world to us.';
+
+        $('supportImpactBlock').classList.add('hidden');
+        $('amountSelectorBlock').classList.add('hidden');
+        $('donationTrustNote').classList.add('hidden');
+        $('skipDonationBtn').classList.add('hidden');
+        $('thankYouContinueBlock').classList.remove('hidden');
+        $('donationThanksBtn').focus({ preventScroll: true });
+    }
+
+    function closeDonationModal() {
+        $('donationModal').classList.add('hidden');
+        $('donationModal').classList.remove('flex');
     }
 
     /* ---------------- scanning ---------------- */
@@ -2004,8 +2244,11 @@
         });
 
         $('downloadAllBtn').addEventListener('click', () => {
+            const validCount = state.events.filter((ev) => !validateEvent(ev).blockers.length).length;
             if (downloadIcs(state.events)) {
                 toast(`Saved ${state.events.length} events as one .ics file`);
+                if (recordSaves(validCount)) pendingDonationPrompt = true;
+                scheduleMilestonePrompt();
             }
         });
 
@@ -2014,12 +2257,27 @@
             if (event.target === $('errorModal')) hideError();
         });
 
+        $('donateSectionBtn').addEventListener('click', () => openDonationModal('direct'));
+        $('donateFooterBtn').addEventListener('click', () => openDonationModal('direct'));
+        $('upiDonateBtn').addEventListener('click', triggerHappyState);
+        $('confirmDonationBtn').addEventListener('click', triggerHappyState);
+        $('donationThanksBtn').addEventListener('click', closeDonationModal);
+        $('skipDonationBtn').addEventListener('click', closeDonationModal);
+        $('donationModal').addEventListener('click', (event) => {
+            if (event.target === $('donationModal')) closeDonationModal();
+        });
+        document.querySelectorAll('.amt-btn').forEach((button) => {
+            button.addEventListener('click', () => selectAmount(Number(button.dataset.amount)));
+        });
+
         document.addEventListener('keydown', (event) => {
             if (event.key !== 'Escape') return;
-            if (!$('saveSheet').classList.contains('hidden')) closeSaveSheet();
+            if (!$('donationModal').classList.contains('hidden')) closeDonationModal();
+            else if (!$('saveSheet').classList.contains('hidden')) closeSaveSheet();
             else if (!$('errorModal').classList.contains('hidden')) hideError();
         });
 
+        refreshSavedCountLine();
         updateScanButtons();
         initMeetMode();
 
@@ -2029,12 +2287,24 @@
 
     init();
 
+    // PWA: cache the app shell. Scans still require the network.
+    if (
+        'serviceWorker' in navigator &&
+        (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))
+    ) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/sw.js').catch(() => {});
+        });
+    }
+
     // Small, stable surface for other pages (and for manual checks).
     window.EventSnap = {
         version: '0.1.0',
         buildIcs,
         googleCalendarUrl,
-        toIcsDate: icsDate
+        toIcsDate: icsDate,
+        getSavedCount: readSavedCount,
+        openDonationModal
     };
 })();
     </script>
