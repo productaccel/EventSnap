@@ -1,0 +1,2042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EventSnap — Turn any flyer, ticket or invite into a calendar event</title>
+    <meta name="description" content="Snap a flyer, poster, ticket, screenshot or link. EventSnap finds the date, time and place, checks the ambiguous bits with you, then saves the event to Apple Calendar, Google Calendar, Outlook or Zoho." />
+    <meta name="theme-color" content="#0f172a" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Crect x='13' y='17' width='38' height='32' rx='7' fill='none' stroke='%2334d399' stroke-width='4'/%3E%3Cpath d='M13 28h38' stroke='%2334d399' stroke-width='4'/%3E%3Cpath d='M23 12v9M41 12v9' stroke='%2334d399' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+        :root {
+            --ink: #0f172a;
+            --accent: #6d28d9;
+        }
+        html {
+            scroll-behavior: smooth;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+            background-color: #f8fafc;
+            color: var(--ink);
+            -webkit-tap-highlight-color: transparent;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.97);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(226, 232, 240, 0.95);
+        }
+        .gradient-text {
+            background: linear-gradient(100deg, #7c3aed 0%, #4f46e5 45%, #059669 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .event-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 24px 45px -34px rgba(15, 23, 42, 0.5);
+        }
+        .field-label {
+            display: block;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #94a3b8;
+            margin-bottom: 2px;
+        }
+        .field-input {
+            width: 100%;
+            background: transparent;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 6px 0;
+            font-size: 14px;
+            color: #0f172a;
+            border-radius: 0;
+            transition: border-color 0.15s ease;
+        }
+        .field-input:focus {
+            outline: none;
+            border-color: #6d28d9;
+        }
+        .field-input:disabled {
+            color: #cbd5e1;
+            border-bottom-style: dashed;
+        }
+        .field-input::-webkit-calendar-picker-indicator {
+            opacity: 0.45;
+            cursor: pointer;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { scrollbar-width: none; }
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            border-radius: 999px;
+            padding: 3px 9px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+        .pill-high { background: #ecfdf5; color: #047857; }
+        .pill-medium { background: #fffbeb; color: #b45309; }
+        .pill-low { background: #fef2f2; color: #b91c1c; }
+        .pill-slate { background: #f1f5f9; color: #475569; }
+        .save-option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            text-align: left;
+            padding: 12px;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+        }
+        .save-option:hover { border-color: #c4b5fd; background: #faf5ff; }
+        .save-option:active { transform: scale(0.995); }
+        .save-option-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 40px;
+            width: 40px;
+            border-radius: 12px;
+            flex: none;
+        }
+        .scan-tab {
+            flex: 1;
+            border-radius: 11px;
+            padding: 8px 10px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #64748b;
+            transition: all 0.15s ease;
+        }
+        .scan-tab[aria-selected="true"] {
+            background: #fff;
+            color: #0f172a;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+        }
+        .dropzone {
+            border: 1.5px dashed #cbd5e1;
+            border-radius: 18px;
+            background: #f8fafc;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+        .dropzone:hover, .dropzone.is-dragging {
+            border-color: #8b5cf6;
+            background: #faf5ff;
+        }
+        .sheet-enter { animation: sheet-in 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+        @keyframes sheet-in {
+            from { transform: translateY(18px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .overlay-enter { animation: fade-in 0.18s ease-out; }
+        @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+        .pulse-dot {
+            animation: pulse-dot 1.6s ease-in-out infinite;
+        }
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 0.35; transform: scale(0.9); }
+            50% { opacity: 1; transform: scale(1); }
+        }
+        .spin { animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .field-error {
+            border-color: #fca5a5 !important;
+        }
+        summary::-webkit-details-marker { display: none; }
+        summary { list-style: none; }
+        :focus-visible {
+            outline: 2px solid #7c3aed;
+            outline-offset: 2px;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            .pulse-dot, .spin, .sheet-enter, .overlay-enter { animation: none; }
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur">
+        <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
+            <a href="/" class="flex items-center gap-2.5" aria-label="EventSnap home">
+                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-emerald-400">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="5" width="18" height="16" rx="4" />
+                        <path d="M8 2.5v5M16 2.5v5M3 10h18M12 13.5v5M9.5 16h5" />
+                    </svg>
+                </span>
+                <span class="text-[17px] font-extrabold tracking-tight">EventSnap</span>
+            </a>
+            <nav class="hidden items-center gap-6 text-sm font-semibold text-slate-500 sm:flex">
+                <a href="#how" class="transition hover:text-slate-900">How it works</a>
+                <a href="#faq" class="transition hover:text-slate-900">FAQ</a>
+            </nav>
+            <a href="#scanner" class="rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-800">Scan something</a>
+        </div>
+    </header>
+
+    <main>
+        <section class="relative overflow-hidden">
+            <div class="pointer-events-none absolute -left-32 -top-40 h-96 w-96 rounded-full bg-violet-200/45 blur-3xl"></div>
+            <div class="pointer-events-none absolute -right-24 top-24 h-80 w-80 rounded-full bg-emerald-200/40 blur-3xl"></div>
+
+            <div class="relative mx-auto grid max-w-6xl items-start gap-10 px-5 py-10 lg:grid-cols-[1.02fr_0.98fr] lg:py-16">
+                <div class="max-w-xl lg:pt-6">
+                    <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-bold text-slate-600 shadow-sm">
+                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                        Apple · Google · Outlook · Zoho
+                    </span>
+                    <h1 class="mt-4 text-[2.5rem] font-extrabold leading-[1.05] tracking-tight text-slate-900 sm:text-5xl">
+                        Every flyer is<br />
+                        <span class="gradient-text">a calendar event.</span>
+                    </h1>
+                    <p class="mt-4 text-[15px] leading-relaxed text-slate-600 sm:text-base">
+                        Snap a poster, ticket, invite, screenshot or link. EventSnap finds the date, time and place — and shows you exactly what it found before anything reaches your calendar.
+                    </p>
+                    <ul class="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-slate-500">
+                        <li class="flex items-center gap-1.5">
+                            <svg class="h-4 w-4 text-emerald-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 111.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z" clip-rule="evenodd" /></svg>
+                            No account
+                        </li>
+                        <li class="flex items-center gap-1.5">
+                            <svg class="h-4 w-4 text-emerald-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 111.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z" clip-rule="evenodd" /></svg>
+                            No app install
+                        </li>
+                        <li class="flex items-center gap-1.5">
+                            <svg class="h-4 w-4 text-emerald-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 111.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z" clip-rule="evenodd" /></svg>
+                            Free
+                        </li>
+                    </ul>
+                </div>
+
+                <div id="scanner" class="scroll-mt-24">
+                    <div class="glass-panel rounded-[26px] p-5 shadow-[0_30px_70px_-45px_rgba(15,23,42,0.55)]">
+                        <div class="mb-4 flex items-center justify-between gap-3">
+                            <div>
+                                <h2 class="text-sm font-extrabold text-slate-900">Scan an event</h2>
+                                <p class="text-[11px] font-medium text-slate-400">Photo, link or pasted invite</p>
+                            </div>
+                            <span id="scanCount" class="hidden rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-500"></span>
+                        </div>
+
+                        <div class="mb-4 flex gap-1 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Scan source">
+                            <button type="button" class="scan-tab" role="tab" id="tabPhotos" data-tab="photos" aria-selected="true" aria-controls="panelPhotos">Photos</button>
+                            <button type="button" class="scan-tab" role="tab" id="tabLink" data-tab="link" aria-selected="false" aria-controls="panelLink">Link</button>
+                            <button type="button" class="scan-tab" role="tab" id="tabText" data-tab="text" aria-selected="false" aria-controls="panelText">Paste</button>
+                        </div>
+
+                        <div id="panelPhotos" role="tabpanel" aria-labelledby="tabPhotos">
+                            <div id="dropZone" class="dropzone px-5 py-6 text-center">
+                                <span class="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-violet-100 text-violet-700">
+                                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z" />
+                                        <circle cx="12" cy="13" r="3.5" />
+                                    </svg>
+                                </span>
+                                <p class="mt-2.5 text-sm font-bold text-slate-800">Add the flyer or invite</p>
+                                <p class="mt-0.5 text-[11px] font-medium text-slate-400">Up to 5 photos · front and back, or several sessions</p>
+                                <div class="mt-3.5 grid gap-2 sm:grid-cols-2">
+                                    <!-- A single-photo input with capture opens the camera app directly.
+                                         Multiple photos need a separate input or Androids route to a file manager. -->
+                                    <label for="cameraInput" class="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-900 px-3 py-3 text-sm font-bold text-white transition hover:bg-slate-800 active:scale-[0.99]">
+                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z" /><circle cx="12" cy="13" r="3.5" /></svg>
+                                        Take a photo
+                                    </label>
+                                    <label for="photoInput" class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-bold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 active:scale-[0.99]">
+                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" /><circle cx="9" cy="10" r="1.5" /><path d="M4 16l5-5 4 4 2-2 5 5" /></svg>
+                                        Choose images
+                                    </label>
+                                </div>
+                            </div>
+                            <input id="cameraInput" type="file" accept="image/*" capture="environment" class="sr-only" />
+                            <input id="photoInput" type="file" accept="image/*" multiple class="sr-only" />
+                            <div id="thumbStrip" class="no-scrollbar mt-3 hidden gap-2 overflow-x-auto"></div>
+                            <div id="photoActions" class="mt-3 hidden items-center justify-between gap-3">
+                                <button type="button" id="clearPhotos" class="text-[11px] font-bold text-slate-400 transition hover:text-slate-600">Clear all</button>
+                                <span id="photoCount" class="text-[11px] font-semibold text-slate-400"></span>
+                            </div>
+                            <button type="button" id="scanPhotosBtn" class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-slate-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3l2-1.5M12 6L10 4.5" /><path d="M4 12a8 8 0 0013.3 5.9M20 12a8 8 0 00-13.3-5.9" /></svg>
+                                Find the event
+                            </button>
+                        </div>
+
+                        <div id="panelLink" role="tabpanel" aria-labelledby="tabLink" class="hidden">
+                            <label for="urlInput" class="field-label">Event page or invite link</label>
+                            <input id="urlInput" type="url" inputmode="url" placeholder="https://lu.ma/your-event" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:outline-none" />
+                            <p class="mt-1.5 text-[11px] font-medium text-slate-400">Works best on public pages with the date and venue printed.</p>
+                            <button type="button" id="scanUrlBtn" class="mt-3 w-full rounded-xl bg-slate-900 px-4 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-slate-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300">Read this page</button>
+                        </div>
+
+                        <div id="panelText" role="tabpanel" aria-labelledby="tabText" class="hidden">
+                            <label for="textInput" class="field-label">Paste the invite text</label>
+                            <textarea id="textInput" rows="5" placeholder="Saturday, 14 March · 6:30 pm&#10;Bengaluru, India" class="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium leading-relaxed text-slate-800 placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:outline-none"></textarea>
+                            <button type="button" id="scanTextBtn" class="mt-3 w-full rounded-xl bg-slate-900 px-4 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-slate-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300">Read this text</button>
+                        </div>
+
+                        <div class="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                            <p class="text-[10px] font-medium leading-relaxed text-slate-400">Nothing is saved until you choose a calendar.</p>
+                            <button type="button" id="sampleBtn" class="shrink-0 text-[11px] font-bold text-violet-600 transition hover:text-violet-800">See a sample →</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section id="results" class="hidden scroll-mt-20 border-y border-slate-200 bg-slate-50 py-10">
+            <div class="mx-auto max-w-3xl px-5">
+                <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-violet-600">Scan complete</p>
+                        <h2 id="resultsTitle" class="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">One event found</h2>
+                        <p id="resultsSub" class="mt-1 text-sm text-slate-500">Check the details, then choose where to save it.</p>
+                    </div>
+                    <button type="button" id="scanAgainBtn" class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-600 transition hover:border-slate-300 hover:text-slate-900">Scan another</button>
+                </div>
+
+                <div id="meetBanner" class="mb-4 hidden items-start gap-3 rounded-2xl border border-violet-200 bg-violet-50 p-3.5">
+                    <span class="mt-0.5 flex h-8 w-8 flex-none items-center justify-center rounded-xl bg-violet-600 text-white">
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6M22 11h-6" /></svg>
+                    </span>
+                    <div>
+                        <p id="meetBannerTitle" class="text-sm font-bold text-violet-900">Meeting draft from ContactSnap</p>
+                        <p id="meetBannerText" class="mt-0.5 text-[11px] font-medium leading-relaxed text-violet-700">Pick a time that works, then save it to your calendar.</p>
+                    </div>
+                </div>
+
+                <div id="eventList" class="space-y-4"></div>
+
+                <div id="bulkBar" class="mt-4 hidden items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+                    <div>
+                        <p class="text-xs font-bold text-slate-900">Saving more than one?</p>
+                        <p class="text-[11px] font-medium text-slate-500">Download every event in a single import file.</p>
+                    </div>
+                    <button type="button" id="downloadAllBtn" class="flex-none rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800">Download all · .ics</button>
+                </div>
+
+                <p class="mt-5 text-[11px] leading-relaxed text-slate-400">
+                    Times show in the venue's timezone and yours. Nothing is added to a calendar until you tap save — EventSnap never connects to your account.
+                </p>
+            </div>
+        </section>
+
+        <section id="how" class="scroll-mt-20 py-14">
+            <div class="mx-auto max-w-6xl px-5">
+                <div class="max-w-2xl">
+                    <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-violet-600">How it works</p>
+                    <h2 class="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Three steps, one confirmation</h2>
+                    <p class="mt-2 text-sm leading-relaxed text-slate-500">Most tools guess and hope. EventSnap shows its work, so a wrong date never sneaks into your week.</p>
+                </div>
+
+                <div class="mt-7 grid gap-4 sm:grid-cols-3">
+                    <div class="rounded-2xl border border-slate-200 bg-white p-5">
+                        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-100 text-sm font-extrabold text-violet-700">1</span>
+                        <h3 class="mt-3 text-sm font-bold text-slate-900">Show it anything</h3>
+                        <p class="mt-1 text-[13px] leading-relaxed text-slate-500">A photo of a poster, a screenshot from Instagram, a ticket, an email invite or just a link.</p>
+                    </div>
+                    <div class="rounded-2xl border border-slate-200 bg-white p-5">
+                        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-100 text-sm font-extrabold text-violet-700">2</span>
+                        <h3 class="mt-3 text-sm font-bold text-slate-900">Check what it found</h3>
+                        <p class="mt-1 text-[13px] leading-relaxed text-slate-500">Every field is editable. Ambiguous dates, missing years and zone abbreviations like IST are flagged for you to settle.</p>
+                    </div>
+                    <div class="rounded-2xl border border-slate-200 bg-white p-5">
+                        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-100 text-sm font-extrabold text-violet-700">3</span>
+                        <h3 class="mt-3 text-sm font-bold text-slate-900">Send it to a calendar</h3>
+                        <p class="mt-1 text-[13px] leading-relaxed text-slate-500">Pick Apple, Google, Outlook or Zoho. One tap, or one .ics file that any calendar can import.</p>
+                    </div>
+                </div>
+
+                <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                    <div class="rounded-2xl border border-slate-200 bg-white p-5">
+                        <h3 class="flex items-center gap-2 text-sm font-bold text-slate-900">
+                            <span class="text-emerald-500">◑</span> Two clocks, one event
+                        </h3>
+                        <p class="mt-1 text-[13px] leading-relaxed text-slate-500">A 7 pm show in Tokyo is stored as 7 pm Tokyo — with your own local time printed underneath so you never miss it.</p>
+                    </div>
+                    <div class="rounded-2xl border border-slate-200 bg-white p-5">
+                        <h3 class="flex items-center gap-2 text-sm font-bold text-slate-900">
+                            <span class="text-emerald-500">◔</span> Honest about guesses
+                        </h3>
+                        <p class="mt-1 text-[13px] leading-relaxed text-slate-500">No end time on the flyer? You'll see "estimated" instead of a silent 1-hour block you never agreed to.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="faq" class="scroll-mt-20 border-t border-slate-200 bg-white py-14">
+            <div class="mx-auto max-w-3xl px-5">
+                <h2 class="text-2xl font-extrabold tracking-tight text-slate-900">Questions people ask</h2>
+                <div class="mt-5 space-y-2.5">
+                    <details class="group rounded-2xl border border-slate-200 p-4">
+                        <summary class="flex cursor-pointer items-center justify-between gap-3 text-sm font-bold text-slate-800">
+                            Which calendars work?
+                            <span class="text-slate-400 transition group-open:rotate-45">+</span>
+                        </summary>
+                        <p class="mt-2 text-[13px] leading-relaxed text-slate-500">Apple Calendar, Google Calendar, Microsoft Outlook, Zoho Calendar, Proton Calendar, Fastmail and anything else that imports an .ics file. No account is connected — EventSnap only hands your device a file or a prefilled link.</p>
+                    </details>
+                    <details class="group rounded-2xl border border-slate-200 p-4">
+                        <summary class="flex cursor-pointer items-center justify-between gap-3 text-sm font-bold text-slate-800">
+                            What happens to my photos?
+                            <span class="text-slate-400 transition group-open:rotate-45">+</span>
+                        </summary>
+                        <p class="mt-2 text-[13px] leading-relaxed text-slate-500">They are sent to the extraction service to read the event details, then discarded. Nothing is stored, and the result only exists in this browser tab until you save it.</p>
+                    </details>
+                    <details class="group rounded-2xl border border-slate-200 p-4">
+                        <summary class="flex cursor-pointer items-center justify-between gap-3 text-sm font-bold text-slate-800">
+                            Why does it ask me to confirm?
+                            <span class="text-slate-400 transition group-open:rotate-45">+</span>
+                        </summary>
+                        <p class="mt-2 text-[13px] leading-relaxed text-slate-500">Because reading a date off a crumpled poster is genuinely ambiguous. "05/12" is two different days depending on the country, and "IST" is India, Ireland or Israel. One extra tap is cheaper than a missed meeting.</p>
+                    </details>
+                    <details class="group rounded-2xl border border-slate-200 p-4">
+                        <summary class="flex cursor-pointer items-center justify-between gap-3 text-sm font-bold text-slate-800">
+                            Can I plan a meeting with a contact?
+                            <span class="text-slate-400 transition group-open:rotate-45">+</span>
+                        </summary>
+                        <p class="mt-2 text-[13px] leading-relaxed text-slate-500">Yes. EventSnap is designed to open straight from a ContactSnap scan with the person's name and company already filled in, so saving a contact can lead directly to booking a time with them.</p>
+                    </details>
+                    <details class="group rounded-2xl border border-slate-200 p-4">
+                        <summary class="flex cursor-pointer items-center justify-between gap-3 text-sm font-bold text-slate-800">
+                            Does it handle recurring events?
+                            <span class="text-slate-400 transition group-open:rotate-45">+</span>
+                        </summary>
+                        <p class="mt-2 text-[13px] leading-relaxed text-slate-500">Not yet. An event with several sessions becomes several separate events (up to three), which you can save individually or together.</p>
+                    </details>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="border-t border-slate-200 bg-slate-900 py-8 text-slate-400">
+        <div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-5 sm:flex-row sm:items-center">
+            <div class="flex items-center gap-2.5">
+                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-emerald-400">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4" /><path d="M8 2.5v5M16 2.5v5M3 10h18M12 13.5v5M9.5 16h5" /></svg>
+                </span>
+                <div>
+                    <p class="text-xs font-bold text-white">EventSnap</p>
+                    <p class="text-[10px] text-slate-500">A companion to ContactSnap</p>
+                </div>
+            </div>
+            <p class="text-[11px] text-slate-500">No accounts. No tracking pixels. Just events.</p>
+        </div>
+    </footer>
+
+    <div id="loadingOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 p-6 backdrop-blur-sm overlay-enter" role="status" aria-live="polite">
+        <div class="w-full max-w-xs rounded-3xl bg-white p-6 text-center shadow-2xl">
+            <div class="relative mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50">
+                <svg class="h-7 w-7 text-violet-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4" /><path d="M8 2.5v5M16 2.5v5M3 10h18" /></svg>
+                <span class="pulse-dot absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-emerald-500"></span>
+            </div>
+            <p id="loadingTitle" class="text-sm font-extrabold text-slate-900">Reading your event</p>
+            <p id="loadingSubtitle" class="mt-1 min-h-[32px] text-[11px] font-medium leading-relaxed text-slate-500">Getting the details ready…</p>
+            <div class="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                <div id="loadingBar" class="h-full w-0 rounded-full bg-gradient-to-r from-violet-500 to-emerald-500 transition-all duration-500"></div>
+            </div>
+            <p id="loadingPercent" class="mt-2 text-[10px] font-bold text-slate-400">0%</p>
+        </div>
+    </div>
+
+    <div id="errorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 p-6 backdrop-blur-sm overlay-enter" role="dialog" aria-modal="true" aria-labelledby="errorTitle">
+        <div class="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl sheet-enter">
+            <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-600">
+                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" /></svg>
+            </div>
+            <h3 id="errorTitle" class="text-base font-extrabold text-slate-900">No event found</h3>
+            <p id="errorText" class="mt-2 text-xs leading-relaxed text-slate-600">Try a sharper photo or a page that shows the date.</p>
+            <button type="button" id="errorCloseBtn" class="mt-5 w-full rounded-xl bg-slate-900 px-4 py-3 text-xs font-bold text-white transition hover:bg-slate-800">Got it</button>
+        </div>
+    </div>
+
+    <div id="saveSheet" class="fixed inset-0 z-50 hidden items-end justify-center bg-slate-900/55 backdrop-blur-sm overlay-enter sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="saveSheetTitle">
+        <div class="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sheet-enter sm:rounded-3xl">
+            <div class="mb-4 flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-violet-600">Save event</p>
+                    <h3 id="saveSheetTitle" class="mt-1 text-base font-extrabold leading-snug text-slate-900">Where should it go?</h3>
+                    <p id="saveSheetSub" class="mt-1 text-[11px] font-medium text-slate-500"></p>
+                </div>
+                <button type="button" id="saveSheetClose" class="flex h-8 w-8 flex-none items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700" aria-label="Close">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                </button>
+            </div>
+            <div id="saveOptions" class="space-y-2"></div>
+            <p class="mt-4 rounded-xl bg-slate-50 px-3 py-2.5 text-[10.5px] leading-relaxed text-slate-500">
+                The <span class="font-bold text-slate-700">.ics</span> file works with Apple Calendar, Google Calendar, Outlook, Zoho, Proton and Fastmail. Nothing is shared with EventSnap after you save.
+            </p>
+            <button type="button" id="saveSheetCancel" class="mt-3 w-full rounded-xl px-4 py-2.5 text-xs font-bold text-slate-400 transition hover:bg-slate-50 hover:text-slate-600">Not now</button>
+        </div>
+    </div>
+
+    <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 z-[60] hidden -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2.5 text-xs font-bold text-white shadow-xl" role="status" aria-live="polite"></div>
+
+    <script>
+(() => {
+    'use strict';
+
+    const MAX_PHOTOS = 5;
+    const MAX_EVENTS = 3;
+    const SCAN_TIMEOUT_MS = 40000;
+    // Prefilled, editable note saved with the event (same idea as ContactSnap's
+    // NOTE field). Kept as a constant so meet mode and scanned events agree.
+    const EVENT_NOTE = 'This event was added using EventSnap.';
+
+    const state = {
+        tab: 'photos',
+        photos: [],
+        events: [],
+        scanning: false,
+        sheetIndex: 0,
+        deviceTz: 'UTC',
+        platform: 'desktop',
+        source: 'photos',
+        meet: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const pad2 = (n) => String(n).padStart(2, '0');
+
+    const escapeHtml = (value) =>
+        String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[char]);
+
+    function detectPlatform() {
+        const ua = navigator.userAgent || '';
+        const touchMac = navigator.maxTouchPoints > 1 && /Macintosh/.test(ua);
+        if (/iPad|iPhone|iPod/.test(ua) || touchMac) return 'apple';
+        if (/Android/.test(ua)) return 'android';
+        return 'desktop';
+    }
+
+    function deviceTimeZone() {
+        try {
+            const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            return isValidZone(zone) ? zone : 'UTC';
+        } catch {
+            return 'UTC';
+        }
+    }
+
+    function isValidZone(zone) {
+        if (!zone || typeof zone !== 'string') return false;
+        try {
+            new Intl.DateTimeFormat('en-US', { timeZone: zone }).format(new Date());
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    const FALLBACK_ZONES = [
+        'UTC', 'Africa/Cairo', 'Africa/Johannesburg', 'Africa/Lagos', 'Africa/Nairobi',
+        'America/Anchorage', 'America/Argentina/Buenos_Aires', 'America/Bogota', 'America/Chicago',
+        'America/Denver', 'America/Halifax', 'America/Lima', 'America/Los_Angeles', 'America/Mexico_City',
+        'America/New_York', 'America/Phoenix', 'America/Sao_Paulo', 'America/Toronto', 'America/Vancouver',
+        'Asia/Bangkok', 'Asia/Colombo', 'Asia/Dhaka', 'Asia/Dubai', 'Asia/Hong_Kong', 'Asia/Jakarta',
+        'Asia/Jerusalem', 'Asia/Karachi', 'Asia/Kathmandu', 'Asia/Kolkata', 'Asia/Kuala_Lumpur',
+        'Asia/Manila', 'Asia/Riyadh', 'Asia/Seoul', 'Asia/Shanghai', 'Asia/Singapore', 'Asia/Tokyo',
+        'Australia/Adelaide', 'Australia/Brisbane', 'Australia/Darwin', 'Australia/Perth', 'Australia/Sydney',
+        'Europe/Amsterdam', 'Europe/Athens', 'Europe/Berlin', 'Europe/Brussels', 'Europe/Dublin',
+        'Europe/Istanbul', 'Europe/Lisbon', 'Europe/London', 'Europe/Madrid', 'Europe/Moscow',
+        'Europe/Paris', 'Europe/Prague', 'Europe/Rome', 'Europe/Stockholm', 'Europe/Vienna',
+        'Europe/Warsaw', 'Europe/Zurich', 'Pacific/Auckland', 'Pacific/Fiji', 'Pacific/Honolulu'
+    ];
+
+    // Engines still report legacy zone names; prefer the modern city instead of
+    // showing "Asia/Calcutta" next to "Asia/Kolkata". Both names resolve to the
+    // same rules, so this is display-only (plus what a new selection stores).
+    const ZONE_ALIASES = {
+        'Asia/Calcutta': 'Asia/Kolkata',
+        'Asia/Katmandu': 'Asia/Kathmandu',
+        'Asia/Rangoon': 'Asia/Yangon',
+        'Asia/Saigon': 'Asia/Ho_Chi_Minh',
+        'Europe/Kiev': 'Europe/Kyiv',
+        'America/Godthab': 'America/Nuuk',
+        'Pacific/Enderbury': 'Pacific/Kanton',
+        'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
+        'Asia/Chongqing': 'Asia/Shanghai'
+    };
+
+    function canonicalZone(zone) {
+        return ZONE_ALIASES[zone] || String(zone || '');
+    }
+
+    let timeZoneCache = null;
+    function allTimeZones() {
+        if (timeZoneCache) return timeZoneCache;
+        let zones;
+        try {
+            zones = Intl.supportedValuesOf('timeZone');
+        } catch {
+            zones = [];
+        }
+        if (!zones.length) zones = FALLBACK_ZONES.slice();
+
+        const seen = new Set();
+        timeZoneCache = [];
+        for (const zone of zones) {
+            const canonical = canonicalZone(zone);
+            if (seen.has(canonical) || !isValidZone(canonical)) continue;
+            seen.add(canonical);
+            timeZoneCache.push(canonical);
+        }
+        if (!seen.has('UTC')) timeZoneCache.unshift('UTC');
+        return timeZoneCache;
+    }
+
+    function zoneLabel(zone) {
+        return canonicalZone(zone).replace(/_/g, ' ');
+    }
+
+    function zoneLongName(instantMs, zone) {
+        try {
+            const parts = new Intl.DateTimeFormat('en-GB', {
+                timeZone: zone, timeZoneName: 'long'
+            }).formatToParts(new Date(instantMs));
+            const name = parts.find((part) => part.type === 'timeZoneName');
+            return name ? name.value : zoneLabel(zone);
+        } catch {
+            return zoneLabel(zone);
+        }
+    }
+
+    function dateToUtcMs(dateStr, timeStr) {
+        const match = String(dateStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!match) return null;
+        const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+        const time = String(timeStr || '00:00').match(/^(\d{2}):(\d{2})/);
+        const hours = time ? Number(time[1]) : 0;
+        const minutes = time ? Number(time[2]) : 0;
+        if (!year || !month || !day || hours > 23 || minutes > 59) return null;
+        const ms = Date.UTC(year, month - 1, day, hours, minutes, 0);
+        const check = new Date(ms);
+        if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) {
+            return null;
+        }
+        return ms;
+    }
+
+    function isoDate(dt) {
+        return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
+    }
+
+    function addDays(dateStr, days) {
+        const ms = dateToUtcMs(dateStr);
+        if (ms == null) return '';
+        return isoDate(new Date(ms + days * 86400000));
+    }
+
+    function daysBetween(startDate, endDate) {
+        const a = dateToUtcMs(startDate);
+        const b = dateToUtcMs(endDate);
+        if (a == null || b == null) return 1;
+        return Math.round((b - a) / 86400000) + 1;
+    }
+
+    // Offset (ms) of a zone at a given instant. Positive east of UTC.
+    function zoneOffsetMs(zone, instantMs) {
+        const formatter = new Intl.DateTimeFormat('en-US', {
+            timeZone: zone,
+            hour12: false,
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', second: '2-digit'
+        });
+        const parts = {};
+        for (const part of formatter.formatToParts(new Date(instantMs))) {
+            if (part.type !== 'literal') parts[part.type] = part.value;
+        }
+        let hour = Number(parts.hour);
+        if (hour === 24) hour = 0;
+        const asUtc = Date.UTC(
+            Number(parts.year), Number(parts.month) - 1, Number(parts.day),
+            hour, Number(parts.minute), Number(parts.second)
+        );
+        return asUtc - instantMs;
+    }
+
+    // Wall-clock time in a zone -> absolute instant. Two passes resolve DST edges.
+    function zonedToUtc(dateStr, timeStr, zone) {
+        const naive = dateToUtcMs(dateStr, timeStr);
+        if (naive == null || !isValidZone(zone)) return null;
+        try {
+            const firstOffset = zoneOffsetMs(zone, naive);
+            let instant = naive - firstOffset;
+            const secondOffset = zoneOffsetMs(zone, instant);
+            if (secondOffset !== firstOffset) instant = naive - secondOffset;
+            return instant;
+        } catch {
+            return null;
+        }
+    }
+
+    function zonedParts(instantMs, zone) {
+        const formatter = new Intl.DateTimeFormat('en-CA', {
+            timeZone: zone,
+            hour12: false,
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit'
+        });
+        const parts = {};
+        for (const part of formatter.formatToParts(new Date(instantMs))) {
+            if (part.type !== 'literal') parts[part.type] = part.value;
+        }
+        const hour = pad2(Number(parts.hour) % 24);
+        return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${hour}:${parts.minute}` };
+    }
+
+    function fmtDate(dateStr) {
+        const ms = dateToUtcMs(dateStr);
+        if (ms == null) return '';
+        return new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+        }).format(new Date(ms));
+    }
+
+    function fmtDateShort(dateStr) {
+        const ms = dateToUtcMs(dateStr);
+        if (ms == null) return '';
+        return new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short'
+        }).format(new Date(ms));
+    }
+
+    function clockParts(instantMs, zone) {
+        const formatter = new Intl.DateTimeFormat('en-US', {
+            timeZone: zone, hour: 'numeric', minute: '2-digit', hour12: true
+        });
+        const parts = {};
+        for (const part of formatter.formatToParts(new Date(instantMs))) {
+            if (part.type !== 'literal') parts[part.type] = part.value;
+        }
+        return {
+            hour: parts.hour,
+            minute: parts.minute,
+            meridiem: String(parts.dayPeriod || '').toLowerCase()
+        };
+    }
+
+    function clockRange(startMs, endMs, zone) {
+        const start = clockParts(startMs, zone);
+        const end = clockParts(endMs, zone);
+        const left = `${start.hour}:${start.minute}`;
+        const right = `${end.hour}:${end.minute}`;
+        if (start.meridiem === end.meridiem) {
+            return `${left} – ${right} ${end.meridiem}`.trim();
+        }
+        return `${left} ${start.meridiem} – ${right} ${end.meridiem}`.trim();
+    }
+
+    function durationLabel(ms) {
+        if (!Number.isFinite(ms) || ms <= 0) return '';
+        const minutes = Math.round(ms / 60000);
+        if (minutes < 60) return `${minutes} min`;
+        const hours = Math.floor(minutes / 60);
+        const rest = minutes % 60;
+        if (hours < 24) return rest ? `${hours} hr ${rest} min` : `${hours} hr`;
+        const days = Math.floor(hours / 24);
+        const leftover = hours % 24;
+        return leftover ? `${days} day${days > 1 ? 's' : ''} ${leftover} hr` : `${days} day${days > 1 ? 's' : ''}`;
+    }
+
+    function eventInstants(ev) {
+        if (!ev || ev.allDay) return null;
+        if (!ev.startDate || !ev.startTime || !ev.endDate || !ev.endTime || !ev.timezone) return null;
+        const start = zonedToUtc(ev.startDate, ev.startTime, ev.timezone);
+        const end = zonedToUtc(ev.endDate, ev.endTime, ev.timezone);
+        if (start == null || end == null) return null;
+        return { start, end };
+    }
+
+    /* ---------------- calendar output ---------------- */
+
+    function icsEscape(value) {
+        return String(value == null ? '' : value)
+            .replace(/\\/g, '\\\\')
+            .replace(/;/g, '\\;')
+            .replace(/,/g, '\\,')
+            .replace(/\r\n|\r|\n/g, '\\n');
+    }
+
+    // RFC 5545 allows 75 octets per line. Split on characters, never bytes.
+    function foldIcsLine(line) {
+        const encoder = new TextEncoder();
+        if (encoder.encode(line).length <= 75) return line;
+        const chunks = [];
+        let current = '';
+        let bytes = 0;
+        for (const char of line) {
+            const size = encoder.encode(char).length;
+            const limit = chunks.length === 0 ? 75 : 74;
+            if (bytes + size > limit && current) {
+                chunks.push(current);
+                current = '';
+                bytes = 0;
+            }
+            current += char;
+            bytes += size;
+        }
+        if (current) chunks.push(current);
+        return chunks.join('\r\n ');
+    }
+
+    function icsDate(dateStr) {
+        return String(dateStr || '').replace(/-/g, '');
+    }
+
+    function icsStamp(instantMs) {
+        const dt = new Date(instantMs);
+        return `${dt.getUTCFullYear()}${pad2(dt.getUTCMonth() + 1)}${pad2(dt.getUTCDate())}T` +
+            `${pad2(dt.getUTCHours())}${pad2(dt.getUTCMinutes())}${pad2(dt.getUTCSeconds())}Z`;
+    }
+
+    function newUid() {
+        const random = (window.crypto && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        return `${random}@eventsnap`;
+    }
+
+    function buildIcs(events) {
+        const lines = [
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'PRODID:-//EventSnap//EventSnap 1.0//EN',
+            'CALSCALE:GREGORIAN',
+            'METHOD:PUBLISH'
+        ];
+        const stamp = icsStamp(Date.now());
+
+        for (const ev of events) {
+            lines.push('BEGIN:VEVENT');
+            lines.push(`UID:${newUid()}`);
+            lines.push(`DTSTAMP:${stamp}`);
+            lines.push(`SUMMARY:${icsEscape(ev.title || 'Event')}`);
+
+            if (ev.allDay) {
+                lines.push(`DTSTART;VALUE=DATE:${icsDate(ev.startDate)}`);
+                lines.push(`DTEND;VALUE=DATE:${icsDate(addDays(ev.endDate || ev.startDate, 1))}`);
+            } else {
+                const instants = eventInstants(ev);
+                if (!instants) {
+                    lines.push('END:VEVENT');
+                    continue;
+                }
+                // Absolute instants keep the wall-clock time at the venue even
+                // for clients that ignore VTIMEZONE blocks.
+                lines.push(`DTSTART:${icsStamp(instants.start)}`);
+                lines.push(`DTEND:${icsStamp(instants.end)}`);
+            }
+
+            if (ev.location) lines.push(`LOCATION:${icsEscape(ev.location)}`);
+            const details = [ev.description].filter(Boolean).join('\n\n');
+            if (details) lines.push(`DESCRIPTION:${icsEscape(details)}`);
+            if (ev.url) lines.push(`URL:${ev.url}`);
+            lines.push('TRANSP:OPAQUE');
+            lines.push('END:VEVENT');
+        }
+
+        lines.push('END:VCALENDAR');
+        return lines.map(foldIcsLine).join('\r\n') + '\r\n';
+    }
+
+    function slugify(text, fallback) {
+        const slug = String(text || '')
+            .normalize('NFKD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 48);
+        return slug || fallback;
+    }
+
+    function downloadText(filename, text, mime) {
+        const blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        link.rel = 'noopener';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+    function downloadIcs(events) {
+        const list = (events || []).filter((ev) => !validateEvent(ev).blockers.length);
+        if (!list.length) {
+            toast('Finish the highlighted details first');
+            return false;
+        }
+        const name = list.length === 1
+            ? slugify(list[0].title, 'event')
+            : `eventsnap-${list.length}-events`;
+        downloadText(`${name}.ics`, buildIcs(list), 'text/calendar;charset=utf-8');
+        return true;
+    }
+
+    function googleCalendarUrl(ev) {
+        const params = new URLSearchParams();
+        params.set('action', 'TEMPLATE');
+        params.set('text', ev.title || 'Event');
+
+        if (ev.allDay) {
+            // Google treats the all-day end date as exclusive.
+            params.set('dates', `${icsDate(ev.startDate)}/${icsDate(addDays(ev.endDate || ev.startDate, 1))}`);
+        } else {
+            const instants = eventInstants(ev);
+            if (!instants) return '';
+            params.set('dates', `${icsStamp(instants.start)}/${icsStamp(instants.end)}`);
+            if (ev.timezone) params.set('ctz', ev.timezone);
+        }
+
+        if (ev.location) params.set('location', ev.location);
+        const details = [ev.description, ev.url].filter(Boolean).join('\n\n');
+        if (details) params.set('details', details);
+        return `https://calendar.google.com/calendar/render?${params.toString()}`;
+    }
+
+    /* ---------------- photo handling ---------------- */
+
+    // Netlify caps request bodies near 6 MB, so downscale before upload.
+    function compressPhoto(file) {
+        return new Promise((resolve, reject) => {
+            const objectUrl = URL.createObjectURL(file);
+            const img = new Image();
+
+            img.onload = () => {
+                URL.revokeObjectURL(objectUrl);
+                try {
+                    const maxDimension = 1600;
+                    const scale = Math.min(1, maxDimension / Math.max(img.naturalWidth, img.naturalHeight));
+                    const width = Math.max(1, Math.round(img.naturalWidth * scale));
+                    const height = Math.max(1, Math.round(img.naturalHeight * scale));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, width, height);
+                    ctx.drawImage(img, 0, 0, width, height);
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+                    resolve({ dataUrl, base64: dataUrl.split(',')[1], mimeType: 'image/jpeg' });
+                } catch (err) {
+                    reject(err);
+                }
+            };
+
+            img.onerror = () => {
+                URL.revokeObjectURL(objectUrl);
+                reject(new Error('decode-failed'));
+            };
+
+            img.src = objectUrl;
+        });
+    }
+    /* ---------------- client event model ---------------- */
+
+    function splitLocal(value) {
+        const match = String(value || '').match(/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/);
+        if (!match) return { date: '', time: '' };
+        return { date: match[1], time: match[2] || '' };
+    }
+
+    function plusHour(dateStr, timeStr) {
+        const ms = dateToUtcMs(dateStr, timeStr);
+        if (ms == null) return { date: dateStr || '', time: timeStr || '' };
+        const dt = new Date(ms + 3600000);
+        return { date: isoDate(dt), time: `${pad2(dt.getUTCHours())}:${pad2(dt.getUTCMinutes())}` };
+    }
+
+    function fromServer(raw) {
+        const start = splitLocal(raw.start);
+        const end = splitLocal(raw.end);
+        const allDay = Boolean(raw.allDay) && Boolean(start.date);
+        const estimated = Array.isArray(raw.estimated) ? raw.estimated : [];
+
+        let startTime = allDay ? '' : (start.time || '09:00');
+        let endDate = end.date || start.date;
+        let endTime = '';
+        if (!allDay) {
+            endTime = end.time || '';
+            if (!endTime) {
+                const next = plusHour(start.date, startTime);
+                endTime = next.time;
+                endDate = endDate || next.date;
+            }
+            if (endDate && start.date && endDate === start.date && endTime <= startTime && !end.time) {
+                const next = plusHour(start.date, startTime);
+                endDate = next.date;
+                endTime = next.time;
+            }
+        }
+
+        const description = String(raw.description || '').trim();
+        const withNote = description.includes(EVENT_NOTE)
+            ? description
+            : [description, EVENT_NOTE].filter(Boolean).join('\n\n');
+
+        return {
+            id: newUid(),
+            title: raw.title || '',
+            location: raw.location || '',
+            description: withNote,
+            url: raw.url || '',
+            allDay,
+            startDate: start.date,
+            startTime,
+            endDate: allDay ? (end.date || start.date) : endDate,
+            endTime: allDay ? '' : endTime,
+            timezone: raw.timezone || '',
+            timezoneCandidates: Array.isArray(raw.timezoneCandidates) ? raw.timezoneCandidates : [],
+            timezoneAmbiguous: Boolean(raw.timezoneAmbiguous),
+            timezoneAbbreviation: raw.timezoneAbbreviation || '',
+            confidence: ['high', 'medium', 'low'].includes(raw.confidence) ? raw.confidence : 'medium',
+            missing: Array.isArray(raw.missing) ? raw.missing : [],
+            estimated,
+            endAuto: estimated.includes('end') || !end.time
+        };
+    }
+
+    function todayLocalIso() {
+        const now = new Date();
+        return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+    }
+
+    function validateEvent(ev) {
+        const blockers = [];
+        const hints = [];
+
+        if (!String(ev.title || '').trim()) blockers.push({ text: 'Add an event name.', field: 'title' });
+        if (!ev.startDate) blockers.push({ text: 'Choose the date.', field: 'startDate' });
+
+        if (!ev.allDay) {
+            if (!ev.startTime) blockers.push({ text: 'Choose a start time.', field: 'startTime' });
+            if (!ev.endDate) blockers.push({ text: 'Choose an end date.', field: 'endDate' });
+            if (!ev.endTime) blockers.push({ text: 'Choose an end time.', field: 'endTime' });
+            if (!ev.timezone) {
+                blockers.push({
+                    text: ev.timezoneAmbiguous ? 'Pick the right timezone below.' : 'Choose the venue timezone.',
+                    field: 'timezone'
+                });
+            }
+        }
+
+        if (ev.startDate && ev.endDate) {
+            if (ev.allDay) {
+                if (ev.endDate < ev.startDate) blockers.push({ text: 'The end date is before the start date.', field: 'endDate' });
+            } else if (ev.startTime && ev.endTime && ev.timezone) {
+                const instants = eventInstants(ev);
+                if (instants && instants.end <= instants.start) {
+                    blockers.push({ text: 'The end is before the start.', field: 'endTime' });
+                }
+            }
+        }
+
+        if (ev.timezoneAmbiguous) {
+            hints.push({
+                kind: 'choose',
+                text: `${ev.timezoneAbbreviation || 'That abbreviation'} is used by more than one zone. Choose the city the event is in.`
+            });
+        }
+        if (ev.estimated.includes('end')) hints.push({ text: 'End time was estimated as start + 1 hour.' });
+        if (ev.estimated.includes('year')) hints.push({ text: 'No year was printed, so we used the next matching date.' });
+        if (ev.estimated.includes('dateFormat')) hints.push({ text: 'The date could be read two ways — check the day and month.' });
+        if (ev.estimated.includes('timezone')) hints.push({ text: 'No timezone was printed, so we used the venue’s zone.' });
+        if (ev.confidence === 'low') hints.push({ text: 'Low confidence — give every field a quick look.' });
+
+        if (ev.startDate && ev.startDate < todayLocalIso()) {
+            hints.push({ text: 'This date is already in the past.' });
+        }
+
+        return { blockers, hints };
+    }
+
+    /* ---------------- rendering ---------------- */
+
+    function confidencePill(ev) {
+        const map = {
+            high: { cls: 'pill-high', label: 'High confidence' },
+            medium: { cls: 'pill-medium', label: 'Check the details' },
+            low: { cls: 'pill-low', label: 'Low confidence' }
+        };
+        const item = map[ev.confidence] || map.medium;
+        return `<span class="pill ${item.cls}">${item.label}</span>`;
+    }
+
+    function tzSelectHtml(ev, index) {
+        const zones = allTimeZones();
+        const candidates = [];
+        for (const zone of ev.timezoneCandidates || []) {
+            const canonical = canonicalZone(zone);
+            if (isValidZone(canonical) && !candidates.includes(canonical)) candidates.push(canonical);
+        }
+        const known = new Set(zones);
+        const selected = canonicalZone(ev.timezone);
+        if (selected && isValidZone(selected)) known.add(selected);
+        let html = `<select data-field="timezone" data-index="${index}" class="field-input" aria-label="Event timezone">`;
+        html += `<option value=""${selected ? '' : ' selected'}>${ev.timezoneAmbiguous ? 'Choose the right one…' : 'Choose timezone…'}</option>`;
+
+        if (candidates.length) {
+            html += '<optgroup label="Printed on the flyer">';
+            for (const zone of candidates) {
+                html += `<option value="${escapeHtml(zone)}"${zone === selected ? ' selected' : ''}>${escapeHtml(zoneLabel(zone))}</option>`;
+            }
+            html += '</optgroup>';
+        }
+
+        html += '<optgroup label="All timezones">';
+        for (const zone of known) {
+            if (candidates.includes(zone)) continue;
+            html += `<option value="${escapeHtml(zone)}"${zone === selected ? ' selected' : ''}>${escapeHtml(zoneLabel(zone))}</option>`;
+        }
+        html += '</optgroup></select>';
+        return html;
+    }
+
+    function noticesHtml(ev) {
+        const { blockers, hints } = validateEvent(ev);
+        const rows = [];
+
+        for (const item of blockers) {
+            rows.push(`<p class="flex items-start gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold leading-snug text-amber-800">
+                <span class="mt-px flex h-3.5 w-3.5 flex-none items-center justify-center rounded-full bg-amber-500 text-[9px] font-extrabold text-white">!</span>
+                <span>${escapeHtml(item.text)}</span>
+            </p>`);
+        }
+        for (const item of hints) {
+            const choose = item.kind === 'choose';
+            rows.push(`<p class="flex items-start gap-1.5 rounded-lg ${choose ? 'bg-violet-50 text-violet-800' : 'bg-slate-50 text-slate-500'} px-2.5 py-1.5 text-[11px] font-medium leading-snug">
+                <span class="mt-px flex h-3.5 w-3.5 flex-none items-center justify-center rounded-full ${choose ? 'bg-violet-600 text-white' : 'bg-slate-300 text-white'} text-[9px] font-extrabold">${choose ? '?' : 'i'}</span>
+                <span>${escapeHtml(item.text)}</span>
+            </p>`);
+        }
+
+        if (!rows.length) {
+            return `<p class="flex items-start gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold leading-snug text-emerald-800">
+                <span class="mt-px flex h-3.5 w-3.5 flex-none items-center justify-center rounded-full bg-emerald-500 text-[9px] font-extrabold text-white">✓</span>
+                <span>All the details we found are filled in.</span>
+            </p>`;
+        }
+        return rows.join('');
+    }
+
+    function summaryHtml(ev) {
+        const instants = eventInstants(ev);
+        let primary = '';
+        let secondary = '';
+        let chip = '';
+
+        if (ev.allDay) {
+            if (!ev.startDate) {
+                primary = 'All-day event — pick a date';
+            } else {
+                primary = `All day · ${fmtDate(ev.startDate)}`;
+                if (ev.endDate && ev.endDate !== ev.startDate) {
+                    primary += ` – ${fmtDate(ev.endDate)}`;
+                }
+                const days = daysBetween(ev.startDate, ev.endDate || ev.startDate);
+                chip = days > 1 ? `${days} days` : 'All day';
+            }
+        } else if (instants) {
+            const sameDay = !ev.endDate || ev.endDate === ev.startDate;
+            if (sameDay) {
+                primary = `${fmtDate(ev.startDate)} · ${clockRange(instants.start, instants.end, ev.timezone)}`;
+            } else {
+                const startClock = clockParts(instants.start, ev.timezone);
+                const endClock = clockParts(instants.end, ev.timezone);
+                primary = `${fmtDateShort(ev.startDate)} ${startClock.hour}:${startClock.minute} ${startClock.meridiem}` +
+                    ` – ${fmtDateShort(ev.endDate)} ${endClock.hour}:${endClock.minute} ${endClock.meridiem}`;
+            }
+            chip = durationLabel(instants.end - instants.start);
+
+            if (ev.timezone) {
+                // Two names can describe the same zone (Asia/Kolkata and
+                // Asia/Calcutta), so only add a second line when the clock
+                // actually differs on the user's device.
+                const venueClock = clockRange(instants.start, instants.end, ev.timezone);
+                const localClock = clockRange(instants.start, instants.end, state.deviceTz);
+                const venueDay = zonedParts(instants.start, ev.timezone).date;
+                const localDay = zonedParts(instants.start, state.deviceTz).date;
+                if (venueClock !== localClock || venueDay !== localDay) {
+                    secondary = `Your time (${zoneLongName(instants.start, state.deviceTz)}): ${fmtDateShort(localDay)} · ${localClock}`;
+                }
+            }
+            if (ev.timezone) primary += ` · ${zoneLabel(ev.timezone)}`;
+        } else if (ev.startDate) {
+            primary = ev.startTime && !ev.timezone
+                ? 'Choose the venue timezone to see the exact time'
+                : 'Add a start time to see the exact moment';
+        } else {
+            primary = 'Pick a date to see when this happens';
+        }
+
+        return `
+            <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <p class="text-[13px] font-bold leading-snug text-slate-900">${escapeHtml(primary)}</p>
+                ${chip ? `<span class="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-slate-500 ring-1 ring-slate-200">${escapeHtml(chip)}</span>` : ''}
+            </div>
+            ${secondary ? `<p class="mt-1 text-[11px] font-medium leading-snug text-slate-500">${escapeHtml(secondary)}</p>` : ''}
+        `;
+    }
+
+    function cardHtml(ev, index) {
+        const canRemove = state.events.length > 1;
+        return `
+        <article class="event-card" data-index="${index}">
+            <div class="mb-3 flex items-start justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    ${confidencePill(ev)}
+                    ${ev.allDay ? '<span class="pill pill-slate">All day</span>' : ''}
+                    ${ev.timezoneAmbiguous ? '<span class="pill" data-role="tzPill" style="background:#ede9fe;color:#6d28d9">Zone to confirm</span>' : ''}
+                </div>
+                ${canRemove ? `<button type="button" data-action="remove" data-index="${index}" class="flex-none text-[10px] font-bold text-slate-400 transition hover:text-rose-600">Remove</button>` : ''}
+            </div>
+
+            <div data-role="notices" class="space-y-1.5"></div>
+
+            <div class="mt-4 space-y-3.5">
+                <div>
+                    <label class="field-label" for="f-title-${index}">Event</label>
+                    <input id="f-title-${index}" data-field="title" data-index="${index}" type="text" class="field-input text-[15px] font-bold" value="${escapeHtml(ev.title)}" placeholder="Event name" autocomplete="off" />
+                </div>
+
+                <div class="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2">
+                    <span class="text-[11px] font-bold text-slate-600">All-day event</span>
+                    <label class="inline-flex cursor-pointer items-center gap-2">
+                        <input type="checkbox" data-field="allDay" data-index="${index}" class="peer sr-only" ${ev.allDay ? 'checked' : ''} />
+                        <span class="sr-only">All day</span>
+                        <span class="relative h-5 w-9 rounded-full bg-slate-300 transition after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow-sm after:transition peer-checked:bg-violet-600 peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-violet-400"></span>
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-2 gap-x-3 gap-y-3">
+                    <div>
+                        <label class="field-label" for="f-startDate-${index}">Start date</label>
+                        <input id="f-startDate-${index}" type="date" data-field="startDate" data-index="${index}" class="field-input" value="${ev.startDate}" />
+                    </div>
+                    <div>
+                        <label class="field-label" for="f-startTime-${index}">Start time</label>
+                        <input id="f-startTime-${index}" type="time" data-field="startTime" data-index="${index}" class="field-input" value="${ev.startTime}" ${ev.allDay ? 'disabled' : ''} />
+                    </div>
+                    <div>
+                        <label class="field-label" for="f-endDate-${index}">End date</label>
+                        <input id="f-endDate-${index}" type="date" data-field="endDate" data-index="${index}" class="field-input" value="${ev.endDate}" />
+                    </div>
+                    <div>
+                        <label class="field-label" for="f-endTime-${index}">End time</label>
+                        <input id="f-endTime-${index}" type="time" data-field="endTime" data-index="${index}" class="field-input" value="${ev.endTime}" ${ev.allDay ? 'disabled' : ''} />
+                    </div>
+                </div>
+
+                <div data-role="tzWrap" class="${ev.allDay ? 'hidden' : ''}">
+                    <label class="field-label" for="f-tz-${index}">Timezone of the venue</label>
+                    ${tzSelectHtml(ev, index)}
+                </div>
+
+                <div>
+                    <label class="field-label" for="f-location-${index}">Location</label>
+                    <input id="f-location-${index}" type="text" data-field="location" data-index="${index}" class="field-input" value="${escapeHtml(ev.location)}" placeholder="Venue or address" autocomplete="off" />
+                </div>
+
+                <div class="rounded-xl bg-slate-50 px-3 py-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="field-label" for="f-description-${index}">Notes</label>
+                        <button type="button" data-action="clear-notes" data-index="${index}" class="text-[10px] font-semibold text-slate-400 transition hover:text-slate-600">Clear</button>
+                    </div>
+                    <textarea id="f-description-${index}" data-field="description" data-index="${index}" rows="2" class="w-full resize-none rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs leading-relaxed text-slate-700 focus:border-violet-400 focus:outline-none" placeholder="Notes saved with the event">${escapeHtml(ev.description)}</textarea>
+                    <details class="mt-2">
+                        <summary class="flex cursor-pointer items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Event link
+                            <span class="text-slate-400">+</span>
+                        </summary>
+                        <input id="f-url-${index}" type="url" inputmode="url" data-field="url" data-index="${index}" class="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 focus:border-violet-400 focus:outline-none" value="${escapeHtml(ev.url)}" placeholder="https://" />
+                    </details>
+                </div>
+            </div>
+
+            <div data-role="summary" class="mt-4 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-3"></div>
+
+            <button type="button" data-action="save" data-index="${index}" class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow-md transition hover:bg-slate-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4" /><path d="M8 2.5v5M16 2.5v5M3 10h18M12 13.5v5M9.5 16h5" /></svg>
+                <span data-role="saveLabel">Save to calendar</span>
+            </button>
+        </article>`;
+    }
+
+    function refreshCard(index) {
+        const card = document.querySelector(`.event-card[data-index="${index}"]`);
+        const ev = state.events[index];
+        if (!card || !ev) return;
+
+        card.querySelector('[data-role="notices"]').innerHTML = noticesHtml(ev);
+        card.querySelector('[data-role="summary"]').innerHTML = summaryHtml(ev);
+
+        const tzWrap = card.querySelector('[data-role="tzWrap"]');
+        if (tzWrap) tzWrap.classList.toggle('hidden', ev.allDay);
+
+        const tzPill = card.querySelector('[data-role="tzPill"]');
+        if (tzPill) tzPill.classList.toggle('hidden', !ev.timezoneAmbiguous);
+
+        for (const field of ['startTime', 'endTime']) {
+            const input = card.querySelector(`[data-field="${field}"]`);
+            if (input) input.disabled = ev.allDay;
+        }
+
+        const saveBtn = card.querySelector('[data-action="save"]');
+        const label = card.querySelector('[data-role="saveLabel"]');
+        if (saveBtn) {
+            const { blockers } = validateEvent(ev);
+            saveBtn.disabled = blockers.length > 0;
+            if (label) {
+                label.textContent = blockers.length
+                    ? (blockers.length === 1 ? 'Finish 1 detail to save' : `Finish ${blockers.length} details to save`)
+                    : 'Save to calendar';
+            }
+        }
+    }
+
+    function refreshAllCards() {
+        state.events.forEach((_, index) => refreshCard(index));
+    }
+
+    function renderResults() {
+        const count = state.events.length;
+        $('resultsTitle').textContent = count === 1 ? 'One event found' : `${count} events found`;
+        $('resultsSub').textContent = count === 1
+            ? 'Check the details, then choose where to save it.'
+            : 'Check each one, then save them individually or together.';
+
+        $('eventList').innerHTML = state.events.map((ev, index) => cardHtml(ev, index)).join('');
+        $('bulkBar').classList.toggle('hidden', count < 2);
+        $('bulkBar').classList.toggle('flex', count > 1);
+
+        $('results').classList.remove('hidden');
+        refreshAllCards();
+        $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    /* ---------------- small UI helpers ---------------- */
+
+    let toastTimer = null;
+    function toast(message) {
+        const el = $('toast');
+        el.textContent = message;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
+    }
+
+    function showError(title, text) {
+        $('errorTitle').textContent = title;
+        $('errorText').textContent = text;
+        $('errorModal').classList.remove('hidden');
+        $('errorModal').classList.add('flex');
+        setTimeout(() => $('errorCloseBtn').focus(), 50);
+    }
+
+    function hideError() {
+        $('errorModal').classList.add('hidden');
+        $('errorModal').classList.remove('flex');
+    }
+
+    let progressTimer = null;
+    function setProgress(value, subtitle) {
+        const percent = Math.max(0, Math.min(100, Math.round(value)));
+        $('loadingBar').style.width = `${percent}%`;
+        $('loadingPercent').textContent = `${percent}%`;
+        if (subtitle) $('loadingSubtitle').textContent = subtitle;
+    }
+
+    function startProgress() {
+        const overlay = $('loadingOverlay');
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+        let value = 6;
+        setProgress(value, 'Reading what you gave us…');
+        clearInterval(progressTimer);
+        progressTimer = setInterval(() => {
+            value = Math.min(93, value + Math.max(0.7, (93 - value) * 0.05));
+            if (value > 58) setProgress(value, 'Finding the date, time and venue…');
+            else if (value > 26) setProgress(value, 'Checking the details…');
+            else setProgress(value);
+        }, 420);
+    }
+
+    function stopProgress() {
+        clearInterval(progressTimer);
+        progressTimer = null;
+        setProgress(100, 'Ready');
+        return new Promise((resolve) => setTimeout(() => {
+            $('loadingOverlay').classList.add('hidden');
+            $('loadingOverlay').classList.remove('flex');
+            resolve();
+        }, 320));
+    }
+
+    function updateScanButtons() {
+        $('scanPhotosBtn').disabled = state.scanning || state.photos.length === 0;
+        $('scanUrlBtn').disabled = state.scanning || !$('urlInput').value.trim();
+        $('scanTextBtn').disabled = state.scanning || $('textInput').value.trim().length < 6;
+    }
+
+    function updateScanCount(remaining) {
+        const badge = $('scanCount');
+        if (remaining == null || Number.isNaN(remaining)) {
+            badge.classList.add('hidden');
+            return;
+        }
+        badge.textContent = `${remaining} left today`;
+        badge.classList.remove('hidden');
+    }
+
+    /* ---------------- results ---------------- */
+
+    function setTab(tab) {
+        state.tab = tab;
+        document.querySelectorAll('.scan-tab').forEach((button) => {
+            button.setAttribute('aria-selected', String(button.dataset.tab === tab));
+        });
+        for (const name of ['photos', 'link', 'text']) {
+            $(`panel${name.charAt(0).toUpperCase()}${name.slice(1)}`)
+                .classList.toggle('hidden', name !== tab);
+        }
+    }
+
+    function applyResult(data, options) {
+        const list = (Array.isArray(data.events) ? data.events : [])
+            .slice(0, MAX_EVENTS)
+            .map(fromServer);
+
+        if (!list.length) {
+            showError(
+                'No event found',
+                'We could not find a date on that. Try a sharper photo of the flyer, or the page that shows the date and venue.'
+            );
+            return false;
+        }
+
+        state.events = list;
+        state.meet = null;
+        $('meetBanner').classList.add('hidden');
+        $('meetBanner').classList.remove('flex');
+        if (options && options.demo) state.source = 'sample';
+        renderResults();
+        if (data.remaining != null) updateScanCount(data.remaining);
+        return true;
+    }
+
+    function removeEvent(index) {
+        if (state.events.length <= 1) return;
+        state.events.splice(index, 1);
+        renderResults();
+    }
+
+    function onFieldInput(index, field, input) {
+        const ev = state.events[index];
+        if (!ev) return;
+
+        const previous = { ...ev };
+        const previousDuration = eventInstants(previous)
+            ? eventInstants(previous).end - eventInstants(previous).start
+            : null;
+
+        if (field === 'allDay') {
+            ev.allDay = input.checked;
+            if (ev.allDay) {
+                if (ev.endDate && ev.startDate && ev.endDate < ev.startDate) ev.endDate = ev.startDate;
+                if (!ev.endDate) ev.endDate = ev.startDate;
+            } else {
+                if (!ev.startTime) ev.startTime = '09:00';
+                const next = plusHour(ev.startDate || todayLocalIso(), ev.startTime);
+                if (!ev.endTime) ev.endTime = next.time;
+                if (!ev.endDate) ev.endDate = next.date;
+            }
+        } else {
+            ev[field] = input.value;
+        }
+
+        if (field === 'endDate' || field === 'endTime') ev.endAuto = false;
+        if (field === 'timezone' && ev.timezone) ev.timezoneAmbiguous = false;
+
+        // A start change moves an estimated end along with it.
+        if ((field === 'startDate' || field === 'startTime') && ev.endAuto && !ev.allDay && previousDuration) {
+            const startMs = zonedToUtc(ev.startDate, ev.startTime, ev.timezone || state.deviceTz);
+            if (startMs != null) {
+                const endParts = zonedParts(startMs + previousDuration, ev.timezone || state.deviceTz);
+                ev.endDate = endParts.date;
+                ev.endTime = endParts.time;
+            }
+        }
+
+        if (ev.allDay && field === 'startDate' && ev.endDate && ev.endDate < ev.startDate) {
+            ev.endDate = ev.startDate;
+        }
+
+        const card = document.querySelector(`.event-card[data-index="${index}"]`);
+        if (card && (field === 'startDate' || field === 'startTime' || field === 'allDay')) {
+            const endDateInput = card.querySelector('[data-field="endDate"]');
+            const endTimeInput = card.querySelector('[data-field="endTime"]');
+            if (endDateInput) endDateInput.value = ev.endDate || '';
+            if (endTimeInput) endTimeInput.value = ev.endTime || '';
+        }
+        // Leaving all-day fills a start time in state, so push it into the field
+        // the user can now see and edit.
+        if (card && field === 'allDay') {
+            const startTimeInput = card.querySelector('[data-field="startTime"]');
+            if (startTimeInput) startTimeInput.value = ev.startTime || '';
+        }
+
+        refreshCard(index);
+    }
+
+    /* ---------------- save sheet ---------------- */
+
+    function sheetSubtitle(ev) {
+        if (ev.allDay) {
+            const range = ev.endDate && ev.endDate !== ev.startDate
+                ? `${fmtDate(ev.startDate)} – ${fmtDate(ev.endDate)}`
+                : fmtDate(ev.startDate);
+            return `All day · ${range}`;
+        }
+        const instants = eventInstants(ev);
+        if (!instants) return 'Add a date and time first';
+        return `${fmtDateShort(ev.startDate)} · ${clockRange(instants.start, instants.end, ev.timezone)} · ${zoneLabel(ev.timezone)}`;
+    }
+
+    function saveOptionOrder() {
+        if (state.platform === 'apple') return ['apple', 'google'];
+        if (state.platform === 'android') return ['google', 'other'];
+        return ['other', 'google'];
+    }
+
+    function saveOptionHtml(id, order) {
+        const icons = {
+            apple: '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M8 2.5v5M16 2.5v5M3 10h18M12 13.5v5M9.5 16h5"/></svg>',
+            google: '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
+            other: '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 11l4 4 4-4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>'
+        };
+
+        const config = {
+            apple: {
+                title: 'Apple Calendar',
+                note: 'Opens the event in Calendar on iPhone, iPad and Mac.',
+                color: 'bg-slate-100 text-slate-700'
+            },
+            google: {
+                title: 'Google Calendar',
+                note: 'Opens Google Calendar with everything filled in.',
+                color: 'bg-sky-50 text-sky-600'
+            },
+            other: {
+                title: state.platform === 'apple' ? 'Another calendar app (.ics)' : 'Download .ics file',
+                note: state.platform === 'apple'
+                    ? 'Import into Outlook, Zoho, Proton or Fastmail.'
+                    : 'Import into Outlook, Apple Calendar, Zoho, Proton or Fastmail.',
+                color: 'bg-emerald-50 text-emerald-600'
+            }
+        }[id];
+
+        return `
+            <button type="button" class="save-option" data-save="${id}">
+                <span class="save-option-icon ${config.color}">${icons[id]}</span>
+                <span class="min-w-0 flex-1">
+                    <span class="flex items-center gap-1.5">
+                        <span class="text-[13px] font-extrabold text-slate-900">${config.title}</span>
+                        ${order === 0 ? '<span class="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[8.5px] font-extrabold uppercase tracking-wide text-emerald-700">Best here</span>' : ''}
+                    </span>
+                    <span class="mt-0.5 block text-[10.5px] font-medium leading-snug text-slate-500">${config.note}</span>
+                </span>
+                <svg class="h-4 w-4 flex-none text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+            </button>`;
+    }
+
+    function openSaveSheet(index) {
+        const ev = state.events[index];
+        if (!ev) return;
+        const { blockers } = validateEvent(ev);
+        if (blockers.length) {
+            toast(blockers[0].text);
+            refreshCard(index);
+            return;
+        }
+
+        state.sheetIndex = index;
+        $('saveSheetTitle').textContent = ev.title || 'Save event';
+        $('saveSheetSub').textContent = sheetSubtitle(ev);
+        $('saveOptions').innerHTML = saveOptionOrder()
+            .map((id, order) => saveOptionHtml(id, order))
+            .join('');
+
+        $('saveSheet').classList.remove('hidden');
+        $('saveSheet').classList.add('flex');
+    }
+
+    function closeSaveSheet() {
+        $('saveSheet').classList.add('hidden');
+        $('saveSheet').classList.remove('flex');
+    }
+
+    function handleSaveChoice(id) {
+        const ev = state.events[state.sheetIndex];
+        if (!ev) return;
+
+        if (id === 'google') {
+            const url = googleCalendarUrl(ev);
+            if (!url) {
+                toast('Add a date and time first');
+                return;
+            }
+            window.open(url, '_blank', 'noopener');
+            closeSaveSheet();
+            toast('Opening Google Calendar…');
+            return;
+        }
+
+        const saved = downloadIcs([ev]);
+        closeSaveSheet();
+        if (saved) {
+            toast(id === 'apple' ? 'Opening the event file…' : 'Event saved as an .ics file');
+        }
+    }
+
+    /* ---------------- scanning ---------------- */
+
+    async function runScan() {
+        if (state.scanning) return;
+
+        const payload = { timezone: state.deviceTz };
+        if (state.tab === 'photos') {
+            if (!state.photos.length) {
+                toast('Add a photo first');
+                return;
+            }
+            payload.images = state.photos.map((photo) => ({
+                imageBase64: photo.base64,
+                mimeType: photo.mimeType
+            }));
+        } else if (state.tab === 'link') {
+            const url = $('urlInput').value.trim();
+            if (!url) {
+                toast('Paste a link first');
+                return;
+            }
+            payload.url = url;
+        } else {
+            const text = $('textInput').value.trim();
+            if (text.length < 6) {
+                toast('Paste a little more text');
+                return;
+            }
+            payload.text = text;
+        }
+
+        state.scanning = true;
+        state.source = state.tab;
+        updateScanButtons();
+        startProgress();
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), SCAN_TIMEOUT_MS);
+
+        try {
+            const response = await fetch('/.netlify/functions/scan', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+                signal: controller.signal
+            });
+
+            const contentType = response.headers.get('content-type') || '';
+            if (!contentType.includes('application/json')) {
+                throw new Error('endpoint-missing');
+            }
+
+            const data = await response.json();
+            await stopProgress();
+
+            if (response.status === 429 || data.limitReached) {
+                updateScanCount(0);
+                showError('Daily limit reached', data.error || 'You have reached the daily scan limit for this network. Please try again tomorrow.');
+                return;
+            }
+            if (!response.ok || data.error) {
+                showError('That scan did not work', data.error || 'The scanner returned an error. Please try again.');
+                return;
+            }
+
+            applyResult(data);
+        } catch (err) {
+            await stopProgress();
+            if (err && err.name === 'AbortError') {
+                showError('That took too long', 'The scan timed out. Try a smaller photo or a shorter page.');
+            } else if (err && err.message === 'endpoint-missing') {
+                showError('The scanner is not running', 'Start the local dev server with “npx netlify dev” and open http://localhost:8888, or check that the function is deployed.');
+            } else {
+                showError('Could not reach the scanner', 'Check your connection and try again.');
+            }
+        } finally {
+            clearTimeout(timer);
+            state.scanning = false;
+            updateScanButtons();
+        }
+    }
+
+    async function addFiles(fileList) {
+        const incoming = Array.from(fileList || []).filter((file) => /^image\//.test(file.type));
+        if (!incoming.length) {
+            toast('Choose an image file');
+            return;
+        }
+
+        const room = MAX_PHOTOS - state.photos.length;
+        if (room <= 0) {
+            toast(`You can add up to ${MAX_PHOTOS} photos`);
+            return;
+        }
+        if (incoming.length > room) {
+            toast(`Only ${room} more photo${room > 1 ? 's' : ''} could be added`);
+        }
+
+        for (const file of incoming.slice(0, room)) {
+            try {
+                state.photos.push(await compressPhoto(file));
+            } catch {
+                toast('One photo could not be read');
+            }
+        }
+
+        renderThumbs();
+        updateScanButtons();
+    }
+
+    function renderThumbs() {
+        const strip = $('thumbStrip');
+        strip.innerHTML = state.photos.map((photo, index) => `
+            <div class="relative h-16 w-16 flex-none overflow-hidden rounded-xl border border-slate-200">
+                <img src="${photo.dataUrl}" alt="Photo ${index + 1}" class="h-full w-full object-cover" />
+                <button type="button" data-photo-remove="${index}" class="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-slate-900/70 text-[11px] font-bold leading-none text-white" aria-label="Remove photo ${index + 1}">×</button>
+            </div>`).join('');
+
+        strip.classList.toggle('hidden', state.photos.length === 0);
+        strip.classList.toggle('flex', state.photos.length > 0);
+
+        const actions = $('photoActions');
+        actions.classList.toggle('hidden', state.photos.length === 0);
+        actions.classList.toggle('flex', state.photos.length > 0);
+        $('photoCount').textContent = `${state.photos.length} of ${MAX_PHOTOS}`;
+        $('dropZone').classList.toggle('hidden', state.photos.length >= MAX_PHOTOS);
+    }
+
+    /* ---------------- sample + meeting mode ---------------- */
+
+    function sampleData() {
+        const today = todayLocalIso();
+        const first = addDays(today, 12);
+        const second = addDays(today, 13);
+        const third = addDays(today, 30);
+        return {
+            found: true,
+            events: [
+                {
+                    title: 'Product Design Meetup',
+                    start: `${first}T18:30`,
+                    end: `${first}T21:00`,
+                    allDay: false,
+                    timezone: 'Asia/Kolkata',
+                    timezoneAbbreviation: 'IST',
+                    location: 'WeWork Galaxy, Residency Road, Bengaluru',
+                    description: 'Three short talks on design systems, followed by open networking.',
+                    url: '',
+                    confidence: 'high',
+                    missing: [],
+                    estimated: []
+                },
+                {
+                    title: 'Hands-on Prototyping Workshop',
+                    start: second,
+                    end: addDays(second, 1),
+                    allDay: true,
+                    timezone: '',
+                    location: 'Same venue, studio floor 2',
+                    description: 'Bring a laptop. Two full days of building.',
+                    url: '',
+                    confidence: 'medium',
+                    missing: [],
+                    estimated: []
+                },
+                {
+                    title: 'Design Systems Masterclass',
+                    start: `${third}T10:00`,
+                    end: `${third}T13:00`,
+                    allDay: false,
+                    timezone: '',
+                    timezoneAbbreviation: 'IST',
+                    location: 'Online',
+                    description: 'Live session with recording access.',
+                    url: '',
+                    confidence: 'medium',
+                    missing: [],
+                    estimated: [],
+                    timezoneCandidates: ['Asia/Kolkata', 'Europe/Dublin', 'Asia/Jerusalem'],
+                    timezoneAmbiguous: true
+                }
+            ]
+        };
+    }
+
+    function nextWeekdayAt(hour, minute) {
+        const now = new Date();
+        const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+        while (dt.getDay() === 0 || dt.getDay() === 6) dt.setDate(dt.getDate() + 1);
+        return {
+            date: `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`,
+            time: `${pad2(hour)}:${pad2(minute)}`
+        };
+    }
+
+    function readMeetPayload() {
+        const hash = location.hash || '';
+        if (!hash.startsWith('#meet=')) return null;
+        try {
+            const base64 = hash.slice(6).replace(/-/g, '+').replace(/_/g, '/');
+            const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+            const bytes = Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
+            const data = JSON.parse(new TextDecoder().decode(bytes));
+            return data && typeof data === 'object' ? data : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function clean(value, max) {
+        return String(value == null ? '' : value)
+            .replace(/[\u0000-\u001f]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, max || 120);
+    }
+
+    function initMeetMode() {
+        const payload = readMeetPayload();
+        if (!payload) return;
+
+        // Contact details arrive in the fragment so they never reach the server
+        // or the Referer header. Drop them from the address bar immediately.
+        history.replaceState(null, '', location.pathname + location.search);
+
+        const name = clean(payload.name, 80);
+        const company = clean(payload.company, 80);
+        const role = clean(payload.title, 80);
+        const email = clean(payload.email, 120);
+        const phone = clean(payload.phone, 40);
+        const notes = clean(payload.note, 200);
+
+        if (!name && !company && !email && !phone) return;
+
+        const start = nextWeekdayAt(10, 0);
+        const end = plusHour(start.date, start.time);
+
+        const details = [];
+        if (role || company) details.push([role, company].filter(Boolean).join(' · '));
+        if (email) details.push(email);
+        if (phone) details.push(phone);
+        if (notes) details.push(notes);
+        details.push(EVENT_NOTE);
+
+        state.events = [{
+            id: newUid(),
+            title: name ? `Meeting with ${name}` : `Meeting with ${company}`,
+            location: '',
+            description: details.join('\n'),
+            url: '',
+            allDay: false,
+            startDate: start.date,
+            startTime: start.time,
+            endDate: end.date,
+            endTime: end.time,
+            timezone: state.deviceTz,
+            timezoneCandidates: [],
+            timezoneAmbiguous: false,
+            timezoneAbbreviation: '',
+            confidence: 'high',
+            missing: [],
+            estimated: [],
+            endAuto: false
+        }];
+
+        renderResults();
+        $('meetBannerTitle').textContent = name ? `Meeting with ${name}` : 'Meeting draft from ContactSnap';
+        $('meetBannerText').textContent = company
+            ? `${company} · pick a time that works, then save it to your calendar.`
+            : 'Pick a time that works, then save it to your calendar.';
+        $('meetBanner').classList.remove('hidden');
+        $('meetBanner').classList.add('flex');
+    }
+
+    /* ---------------- wiring ---------------- */
+
+    function init() {
+        state.platform = detectPlatform();
+        state.deviceTz = deviceTimeZone();
+
+        document.querySelectorAll('.scan-tab').forEach((button) => {
+            button.addEventListener('click', () => setTab(button.dataset.tab));
+        });
+
+        $('photoInput').addEventListener('change', (event) => {
+            addFiles(event.target.files);
+            event.target.value = '';
+        });
+
+        $('cameraInput').addEventListener('change', (event) => {
+            addFiles(event.target.files);
+            event.target.value = '';
+        });
+
+        const dropZone = $('dropZone');
+        ['dragenter', 'dragover'].forEach((name) => {
+            dropZone.addEventListener(name, (event) => {
+                event.preventDefault();
+                dropZone.classList.add('is-dragging');
+            });
+        });
+        ['dragleave', 'dragend'].forEach((name) => {
+            dropZone.addEventListener(name, () => dropZone.classList.remove('is-dragging'));
+        });
+        dropZone.addEventListener('drop', (event) => {
+            event.preventDefault();
+            dropZone.classList.remove('is-dragging');
+            addFiles(event.dataTransfer && event.dataTransfer.files);
+        });
+
+        $('thumbStrip').addEventListener('click', (event) => {
+            const button = event.target.closest('[data-photo-remove]');
+            if (!button) return;
+            state.photos.splice(Number(button.dataset.photoRemove), 1);
+            renderThumbs();
+            updateScanButtons();
+        });
+
+        $('clearPhotos').addEventListener('click', () => {
+            state.photos = [];
+            renderThumbs();
+            updateScanButtons();
+        });
+
+        $('scanPhotosBtn').addEventListener('click', runScan);
+        $('scanUrlBtn').addEventListener('click', runScan);
+        $('scanTextBtn').addEventListener('click', runScan);
+
+        $('urlInput').addEventListener('input', updateScanButtons);
+        $('textInput').addEventListener('input', updateScanButtons);
+        $('urlInput').addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                runScan();
+            }
+        });
+
+        $('sampleBtn').addEventListener('click', () => {
+            applyResult(sampleData(), { demo: true });
+            $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+
+        $('scanAgainBtn').addEventListener('click', () => {
+            state.events = [];
+            $('results').classList.add('hidden');
+            $('scanner').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+
+        $('eventList').addEventListener('input', (event) => {
+            const input = event.target.closest('[data-field]');
+            if (!input) return;
+            onFieldInput(Number(input.dataset.index), input.dataset.field, input);
+        });
+
+        $('eventList').addEventListener('change', (event) => {
+            const input = event.target.closest('[data-field]');
+            if (!input) return;
+            if (input.dataset.field === 'allDay' || input.tagName === 'SELECT') {
+                onFieldInput(Number(input.dataset.index), input.dataset.field, input);
+            }
+        });
+
+        $('eventList').addEventListener('click', (event) => {
+            const button = event.target.closest('[data-action]');
+            if (!button) return;
+            const index = Number(button.dataset.index);
+            if (button.dataset.action === 'save') openSaveSheet(index);
+            if (button.dataset.action === 'remove') removeEvent(index);
+            if (button.dataset.action === 'clear-notes') {
+                const ev = state.events[index];
+                if (!ev) return;
+                ev.description = '';
+                const textarea = $(`f-description-${index}`);
+                if (textarea) textarea.value = '';
+                refreshCard(index);
+            }
+        });
+
+        $('saveOptions').addEventListener('click', (event) => {
+            const button = event.target.closest('[data-save]');
+            if (button) handleSaveChoice(button.dataset.save);
+        });
+
+        $('saveSheetClose').addEventListener('click', closeSaveSheet);
+        $('saveSheetCancel').addEventListener('click', closeSaveSheet);
+        $('saveSheet').addEventListener('click', (event) => {
+            if (event.target === $('saveSheet')) closeSaveSheet();
+        });
+
+        $('downloadAllBtn').addEventListener('click', () => {
+            if (downloadIcs(state.events)) {
+                toast(`Saved ${state.events.length} events as one .ics file`);
+            }
+        });
+
+        $('errorCloseBtn').addEventListener('click', hideError);
+        $('errorModal').addEventListener('click', (event) => {
+            if (event.target === $('errorModal')) hideError();
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape') return;
+            if (!$('saveSheet').classList.contains('hidden')) closeSaveSheet();
+            else if (!$('errorModal').classList.contains('hidden')) hideError();
+        });
+
+        updateScanButtons();
+        initMeetMode();
+
+        // ContactSnap can link to "/#meet=…" while this page is already open.
+        window.addEventListener('hashchange', initMeetMode);
+    }
+
+    init();
+
+    // Small, stable surface for other pages (and for manual checks).
+    window.EventSnap = {
+        version: '0.1.0',
+        buildIcs,
+        googleCalendarUrl,
+        toIcsDate: icsDate
+    };
+})();
+    </script>
+</body>
+</html>

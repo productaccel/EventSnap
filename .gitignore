@@ -1,0 +1,7 @@
+.env
+.env.local
+node_modules/
+.netlify/
+*.log
+.DS_Store
+deno.lock
